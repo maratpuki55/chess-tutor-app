@@ -392,140 +392,224 @@ const CONFIG = {
 };
 
 // --- DATABASE (OPENINGS) ---
+// --- DATABASE (OPENINGS) - EXPANDED VERSION ---
 const OPENINGS = {
+    // === ОТКРЫТЫЕ ДЕБЮТЫ (1.e4 e5) ===
     italian: {
-        id: 'italian',
-        name: 'Итальянская партия',
-        level: 'Новичок',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        id: 'italian', name: 'Итальянская партия', level: 'Новичок',
         moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Классический старт. Захват центра.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Черные отвечают симметрично.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Развитие коня с атакой на e5.' },
-            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита пешки конем.' },
-            { san: 'Bc4', from: 'f1', to: 'c4', comment: 'Слон на c4! Давление на f7.' }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Захват центра.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Симметричный ответ.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Атака на e5.' },
+            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита конем.' },
+            { san: 'Bc4', from: 'f1', to: 'c4', comment: 'Давление на f7.' }
         ],
-        quiz: {
-            question: 'На какую слабую точку черных давит слон в Итальянской партии?',
-            options: ['f7', 'g7', 'h7', 'd7'],
-            correct: 0
-        }
+        quiz: { question: 'На какую точку давит слон?', options: ['f7', 'g7', 'h7'], correct: 0 }
     },
     spanish: {
-        id: 'spanish',
-        name: 'Испанская партия',
-        level: 'Новичок',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        id: 'spanish', name: 'Испанская партия', level: 'Новичок',
         moves: [
             { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
             { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
             { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь f3.' },
             { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Конь c6.' },
-            { san: 'Bb5', from: 'f1', to: 'b5', comment: 'Слон b5! Испанская пытка.' }
+            { san: 'Bb5', from: 'f1', to: 'b5', comment: 'Связка коня.' }
         ],
-        quiz: {
-            question: 'Куда развивается слон в Испанской партии?',
-            options: ['c4', 'b5', 'd3', 'e2'],
-            correct: 1
-        }
+        quiz: { question: 'Куда идет слон?', options: ['c4', 'b5', 'd3'], correct: 1 }
     },
-    sicilian: {
-        id: 'sicilian',
-        name: 'Сицилианская защита',
-        level: 'Средний',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    scotch: {
+        id: 'scotch', name: 'Шотландская партия', level: 'Новичок',
         moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые в центр.' },
-            { san: 'c5', from: 'c7', to: 'c5', comment: 'Сицилианская! Асимметрия и контратака.' }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Центр.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь.' },
+            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'Ранний прорыв в центре!' }
         ],
-        quiz: {
-            question: 'Какой ход определяет Сицилианскую защиту?',
-            options: ['e5', 'c5', 'e6', 'c6'],
-            correct: 1
-        }
+        quiz: { question: 'Какой пешкой прорываются белые?', options: ['d4', 'c4', 'f4'], correct: 0 }
+    },
+    kings_gambit: {
+        id: 'kings_gambit', name: 'Королевский гамбит', level: 'Средний',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'f4', from: 'f2', to: 'f4', comment: 'Жертва ради атаки!' }
+        ],
+        quiz: { question: 'Какую пешку жертвуют?', options: ['f4', 'd4', 'c4'], correct: 0 }
+    },
+    vienna: {
+        id: 'vienna', name: 'Венская партия', level: 'Средний',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь на c3. Контроль d5.' }
+        ],
+        quiz: { question: 'Куда развивается конь?', options: ['c3', 'f3', 'd2'], correct: 0 }
+    },
+    russian: {
+        id: 'russian', name: 'Русская партия (Защита Петрова)', level: 'Средний',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Атака.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Контратака! Русская партия.' }
+        ],
+        quiz: { question: 'Чем отвечают черные?', options: ['Nf6', 'Nc6', 'd6'], correct: 0 }
+    },
+    philidor: {
+        id: 'philidor', name: 'Защита Филидора', level: 'Новичок',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь.' },
+            { san: 'd6', from: 'd7', to: 'd6', comment: 'Крепкая защита пешкой.' }
+        ],
+        quiz: { question: 'Какой ход черных?', options: ['d6', 'Nc6', 'Nf6'], correct: 0 }
+    },
+
+    // === ПОЛУОТКРЫТЫЕ ДЕБЮТЫ (1.e4 ...) ===
+    sicilian: {
+        id: 'sicilian', name: 'Сицилианская защита', level: 'Средний',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'c5', from: 'c7', to: 'c5', comment: 'Сицилианская! Контригра.' }
+        ],
+        quiz: { question: 'Ход черных?', options: ['c5', 'e5', 'e6'], correct: 0 }
     },
     french: {
-        id: 'french',
-        name: 'Французская защита',
-        level: 'Средний',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        id: 'french', name: 'Французская защита', level: 'Средний',
         moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
-            { san: 'e6', from: 'e7', to: 'e6', comment: 'Французская. Подготовка d5.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'Белые занимают центр.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'Вызов центру!' }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'e6', from: 'e7', to: 'e6', comment: 'Подготовка d5.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'Вызов!' }
         ],
-        quiz: {
-            question: 'Какую пешку черные готовят к продвижению во Французской?',
-            options: ['c5', 'd5', 'f5', 'e5'],
-            correct: 1
-        }
+        quiz: { question: 'Что готовят черные?', options: ['d5', 'c5', 'e5'], correct: 0 }
     },
-    carokann: {
-        id: 'carokann',
-        name: 'Защита Каро-Канн',
-        level: 'Средний',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    caro_kann: {
+        id: 'caro_kann', name: 'Защита Каро-Канн', level: 'Средний',
         moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
-            { san: 'c6', from: 'c7', to: 'c6', comment: 'Каро-Канн. Надежность.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5. Аналог французской.' }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'c6', from: 'c7', to: 'c6', comment: 'Каро-Канн.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'Удар.' }
         ],
-        quiz: {
-            question: 'Первый ход черных в Каро-Канн?',
-            options: ['c6', 'e6', 'd6', 'g6'],
-            correct: 0
-        }
+        quiz: { question: 'Первый ход черных?', options: ['c6', 'e6', 'd6'], correct: 0 }
     },
-    queensgambit: {
-        id: 'queensgambit',
-        name: 'Ферзевый гамбит',
-        level: 'Продвинутый',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    pirc: {
+        id: 'pirc', name: 'Защита Пирца-Уфимцева', level: 'Продвинутый',
         moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4. Закрытый дебют.' },
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'd6', from: 'd7', to: 'd6', comment: 'Гибкая защита.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Атака на e4.' }
+        ],
+        quiz: { question: 'Первый ход черных?', options: ['d6', 'g6', 'Nf6'], correct: 0 }
+    },
+    scandinavian: {
+        id: 'scandinavian', name: 'Скандинавская защита', level: 'Новичок',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'Сразу в центр!' }
+        ],
+        quiz: { question: 'Ответ черных?', options: ['d5', 'e5', 'c5'], correct: 0 }
+    },
+    alekhine: {
+        id: 'alekhine', name: 'Защита Алехина', level: 'Продвинутый',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Провокация! Защита Алехина.' }
+        ],
+        quiz: { question: 'Чем ходят черные?', options: ['Nf6', 'd5', 'c5'], correct: 0 }
+    },
+
+    // === ЗАКРЫТЫЕ ДЕБЮТЫ (1.d4 ...) ===
+    queens_gambit: {
+        id: 'queens_gambit', name: 'Ферзевый гамбит', level: 'Средний',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
             { san: 'd5', from: 'd7', to: 'd5', comment: 'd5.' },
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'Гамбит! Жертва ради центра.' }
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'Гамбит!' }
         ],
-        quiz: {
-            question: 'Какую пешку жертвуют в Ферзевом гамбите?',
-            options: ['e4', 'c4', 'f4', 'd4'],
-            correct: 1
-        }
+        quiz: { question: 'Какую пешку жертвуют?', options: ['c4', 'e4', 'f4'], correct: 0 }
     },
-    kingsgambit: {
-        id: 'kingsgambit',
-        name: 'Королевский гамбит',
-        level: 'Продвинутый',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    london: {
+        id: 'london', name: 'Лондонская система', level: 'Новичок',
         moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'e5' },
-            { san: 'f4', from: 'f2', to: 'f4', comment: 'Романтика! Жертва f4.' }
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5.' },
+            { san: 'Bf4', from: 'c1', to: 'f4', comment: 'Слон на f4. Лондон.' }
         ],
-        quiz: {
-            question: 'Какая пешка идет в бой в Королевском гамбите?',
-            options: ['d4', 'f4', 'g4', 'c4'],
-            correct: 1
-        }
+        quiz: { question: 'Куда идет слон?', options: ['f4', 'g5', 'e3'], correct: 0 }
     },
+    nimzo_indian: {
+        id: 'nimzo_indian', name: 'Защита Нимцовича', level: 'Продвинутый',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
+            { san: 'e6', from: 'e7', to: 'e6', comment: 'Подготовка.' },
+            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
+            { san: 'Bb4', from: 'f8', to: 'b4', comment: 'Связка! Нимцович.' }
+        ],
+        quiz: { question: 'Куда идет слон черных?', options: ['b4', 'g7', 'e7'], correct: 0 }
+    },
+    kings_indian: {
+        id: 'kings_indian', name: 'Староиндийская защита', level: 'Продвинутый',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
+            { san: 'g6', from: 'g7', to: 'g6', comment: 'Фианкетто.' },
+            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
+            { san: 'Bg7', from: 'f8', to: 'g7', comment: 'Слон g7. Староиндийская.' }
+        ],
+        quiz: { question: 'Куда идет слон?', options: ['g7', 'g6', 'e7'], correct: 0 }
+    },
+    grunfeld: {
+        id: 'grunfeld', name: 'Защита Грюнфельда', level: 'Продвинутый',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
+            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
+            { san: 'g6', from: 'g7', to: 'g6', comment: 'g6.' },
+            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'Удар в центр! Грюнфельд.' }
+        ],
+        quiz: { question: 'Какой ход черных?', options: ['d5', 'Bg7', 'e6'], correct: 0 }
+    },
+    dutch: {
+        id: 'dutch', name: 'Голландская защита', level: 'Продвинутый',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
+            { san: 'f5', from: 'f7', to: 'f5', comment: 'Голландская! Агрессия.' }
+        ],
+        quiz: { question: 'Ответ черных?', options: ['f5', 'd5', 'Nf6'], correct: 0 }
+    },
+
+    // === ФЛАНГОВЫЕ ДЕБЮТЫ ===
     english: {
-        id: 'english',
-        name: 'Английское начало',
-        level: 'Продвинутый',
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        id: 'english', name: 'Английское начало', level: 'Средний',
         moves: [
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'Английское начало. Контроль d5.' }
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'Английское начало.' }
         ],
-        quiz: {
-            question: 'Первый ход в Английском начале?',
-            options: ['c4', 'Nf3', 'g3', 'e4'],
-            correct: 0
-        }
+        quiz: { question: 'Первый ход?', options: ['c4', 'Nf3', 'g3'], correct: 0 }
+    },
+    ret: {
+        id: 'ret', name: 'Дебют Рети', level: 'Продвинутый',
+        moves: [
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Гипермодернизм. Дебют Рети.' }
+        ],
+        quiz: { question: 'Первый ход?', options: ['Nf3', 'c4', 'g3'], correct: 0 }
+    },
+    birds: {
+        id: 'birds', name: 'Дебют Берда', level: 'Продвинутый',
+        moves: [
+            { san: 'f4', from: 'f2', to: 'f4', comment: 'Дебют Берда. Контроль e5.' }
+        ],
+        quiz: { question: 'Первый ход?', options: ['f4', 'b3', 'g4'], correct: 0 }
     }
 };
-
 // --- STATE MANAGEMENT ---
 const state = {
     board: null,
