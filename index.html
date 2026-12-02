@@ -14,7 +14,6 @@
         h1 { margin: 0; font-size: 16px; color: var(--accent); }
         select { background: #333; color: white; border: 1px solid #444; padding: 5px; border-radius: 4px; }
 
-        /* Игровое поле - добавлен отступ снизу */
         #game-area { 
             flex: 1; 
             display: flex; 
@@ -23,16 +22,15 @@
             justify-content: center; 
             position: relative; 
             padding: 10px; 
-            padding-bottom: 120px; /* Место для собаки и кнопок */
+            padding-bottom: 140px;
         }
         
         #myBoard { width: 100%; max-width: 400px; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
         .arrow-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 
-        /* Наставник - поднят выше */
         #tutor-container { 
             position: fixed; 
-            bottom: 90px; /* Подняли выше кнопок */
+            bottom: 100px;
             left: 10px; 
             right: 10px; 
             display: flex; 
@@ -62,7 +60,6 @@
             box-shadow: 0 4px 10px rgba(0,0,0,0.3); 
         }
 
-        /* Кнопки - фиксированы внизу */
         .controls { 
             position: fixed;
             bottom: 20px;
@@ -78,7 +75,8 @@
         button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
         .btn-hint { background: var(--accent); color: #000; }
         .btn-reset { background: #333; color: #fff; }
-        .btn-next { background: #4caf50; color: white; display: none; }
+        .btn-start { background: #4caf50; color: white; display: none; }
+        .btn-next { background: #2196f3; color: white; display: none; }
 
         #quiz-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
         .quiz-box { background: #1e1e1e; padding: 20px; border-radius: 12px; width: 100%; max-width: 350px; text-align: center; border: 1px solid var(--accent); }
@@ -89,7 +87,7 @@
 
 <header>
     <h1 id="lesson-title">Выбери дебют</h1>
-    <select id="opening-select" onchange="loadOpening(this.value)">
+    <select id="opening-select" onchange="onOpeningSelect(this.value)">
         <option value="" disabled selected>Меню</option>
     </select>
 </header>
@@ -103,6 +101,7 @@
 <div class="controls">
     <button class="btn-reset" onclick="resetGame()">Заново</button>
     <button class="btn-hint" onclick="showHint()">💡 Подсказка</button>
+    <button class="btn-start" id="btn-start" onclick="startLesson()">🚀 Старт</button>
     <button class="btn-next" id="btn-next-move" onclick="nextTheoryMove()">Далее ➡️</button>
 </div>
 
@@ -180,6 +179,7 @@ let game = new Chess();
 let currentOpeningKey = null;
 let currentStepIndex = 0;
 let isTheoryPhase = true;
+let isLessonStarted = false;
 let tg = window.Telegram.WebApp;
 
 $(document).ready(function() {
@@ -202,7 +202,7 @@ $(document).ready(function() {
         pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
     });
 
-    say("Привет! Выбери дебют сверху. 🐶", "neutral");
+    say("Привет! Выбери дебют сверху и нажми Старт. 🐶", "neutral");
 });
 
 function say(text, mood = "neutral") {
@@ -232,21 +232,32 @@ function drawArrow(from, to) {
 
 function clearArrows() { document.getElementById('arrow-layer').innerHTML = ''; }
 
-function loadOpening(key) {
+// Выбор дебюта - показываем кнопку Старт
+function onOpeningSelect(key) {
     currentOpeningKey = key;
-    currentStepIndex = 0;
-    isTheoryPhase = true;
+    document.getElementById('lesson-title').innerText = OPENINGS_DB[key].name;
+    document.getElementById('btn-start').style.display = 'block';
+    document.getElementById('btn-next-move').style.display = 'none';
+    say(`Выбран: ${OPENINGS_DB[key].name}. Нажми Старт!`, "neutral");
     game.reset();
     board.start();
     clearArrows();
-    document.getElementById('lesson-title').innerText = OPENINGS_DB[key].name;
-    document.getElementById('btn-next-move').style.display = 'none';
-    say(`Изучаем ${OPENINGS_DB[key].name}.`, "neutral");
-    setTimeout(() => showHint(), 500);
+    isLessonStarted = false;
+}
+
+// Кнопка Старт
+function startLesson() {
+    if (!currentOpeningKey) return;
+    isLessonStarted = true;
+    currentStepIndex = 0;
+    isTheoryPhase = true;
+    document.getElementById('btn-start').style.display = 'none';
+    say("Поехали! Смотри на подсказку.", "happy");
+    setTimeout(showHint, 500);
 }
 
 function showHint() {
-    if (!currentOpeningKey) return;
+    if (!currentOpeningKey || !isLessonStarted) return;
     const opening = OPENINGS_DB[currentOpeningKey];
     if (isTheoryPhase && currentStepIndex < opening.moves.length) {
         const move = opening.moves[currentStepIndex];
@@ -258,39 +269,83 @@ function showHint() {
 }
 
 function resetGame() {
-    if(currentOpeningKey) loadOpening(currentOpeningKey);
-    else { game.reset(); board.start(); clearArrows(); }
+    if(currentOpeningKey && isLessonStarted) {
+        loadOpening(currentOpeningKey);
+    } else {
+        game.reset();
+        board.start();
+        clearArrows();
+        say("Доска сброшена.", "neutral");
+    }
+}
+
+function loadOpening(key) {
+    currentOpeningKey = key;
+    currentStepIndex = 0;
+    isTheoryPhase = true;
+    isLessonStarted = true;
+    game.reset();
+    board.start();
+    clearArrows();
+    document.getElementById('lesson-title').innerText = OPENINGS_DB[key].name;
+    document.getElementById('btn-start').style.display = 'none';
+    document.getElementById('btn-next-move').style.display = 'none';
+    say(`Изучаем ${OPENINGS_DB[key].name}.`, "neutral");
+    setTimeout(() => showHint(), 500);
 }
 
 function onDragStart(source, piece, position, orientation) {
+    if (!isLessonStarted) {
+        say("Сначала нажми Старт!", "sad");
+        return false;
+    }
     if (game.game_over()) return false;
     if (piece.search(/^b/) !== -1) return false;
 }
 
 function onDrop(source, target) {
+    // Сначала разрешаем ходу случиться визуально
     clearArrows();
-    var move = game.move({ from: source, to: target, promotion: 'q' });
+    
+    // Пробуем сделать ход в движке
+    var move = game.move({
+        from: source,
+        to: target,
+        promotion: 'q'
+    });
+
+    // Если ход невозможен по правилам шахмат - возвращаем
     if (move === null) return 'snapback';
 
+    // Ход произошел! Теперь проверяем, правильный ли он по уроку
     if (isTheoryPhase) {
         const opening = OPENINGS_DB[currentOpeningKey];
         const expectedMove = opening.moves[currentStepIndex];
         
         if (move.san === expectedMove.san) {
+            // Правильный ход
             say("Верно! " + expectedMove.text, "happy");
             currentStepIndex++;
-            if (currentStepIndex >= opening.moves.length) { finishTheory(); }
-            else {
-                if (game.turn() === 'b') { setTimeout(makeTheoryBlackMove, 800); }
-                else { setTimeout(showHint, 1000); }
+            
+            if (currentStepIndex >= opening.moves.length) {
+                finishTheory();
+            } else {
+                if (game.turn() === 'b') {
+                    setTimeout(makeTheoryBlackMove, 800);
+                } else {
+                    setTimeout(showHint, 1000);
+                }
             }
         } else {
-            say(`Нет, нужно играть ${expectedMove.san}.`, "sad");
-            game.undo();
+            // Неправильный ход для этого дебюта
+            say(`Нет, в этом дебюте нужно играть ${expectedMove.san}.`, "sad");
+            game.undo(); // Отменяем ход в движке
+            // Визуально фигура вернется благодаря snapback ниже
             setTimeout(showHint, 1000);
             return 'snapback';
         }
     } else {
+        // Практика с ИИ
         say("Ход принят. Думаю...", "neutral");
         setTimeout(makeAiMove, 500);
     }
@@ -303,8 +358,11 @@ function makeTheoryBlackMove() {
     board.position(game.fen());
     say(`Черные: ${moveData.san}.`, "neutral");
     currentStepIndex++;
-    if (currentStepIndex >= opening.moves.length) { finishTheory(); }
-    else { setTimeout(showHint, 1000); }
+    if (currentStepIndex >= opening.moves.length) {
+        finishTheory();
+    } else {
+        setTimeout(showHint, 1000);
+    }
 }
 
 function nextTheoryMove() {
@@ -315,7 +373,7 @@ function nextTheoryMove() {
 function finishTheory() {
     isTheoryPhase = false;
     document.getElementById('btn-next-move').style.display = 'none';
-    say("Теория окончена! Теперь практика.", "happy");
+    say("Теория окончена! Теперь практика с ИИ.", "happy");
     setTimeout(startQuiz, 1000);
 }
 
@@ -350,11 +408,13 @@ function checkQuizAnswer(selected, correct) {
         say("Правильно! Продолжай практику!", "happy");
         document.getElementById('quiz-overlay').style.display = 'none';
     } else {
-        say("Ошибка... Попробуй вспомнить.", "sad");
+        say("Ошибка... Попробуй вспомнить теорию.", "sad");
     }
 }
 
-function onSnapEnd() { board.position(game.fen()); }
+function onSnapEnd() {
+    board.position(game.fen());
+}
 </script>
 </body>
 </html>
