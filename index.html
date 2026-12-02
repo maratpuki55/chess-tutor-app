@@ -2,419 +2,832 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chess Master AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Chess Master Pro</title>
+    
+    <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Chessboard.js CSS -->
     <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    
     <style>
-        :root { --bg: #121212; --text: #fff; --accent: #ff9800; --bubble: #1e1e1e; }
-        body { margin: 0; background: var(--bg); color: var(--text); font-family: sans-serif; overflow: hidden; display: flex; flex-direction: column; height: 100vh; }
-        
-        header { padding: 10px; background: #1e1e1e; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.5); z-index: 10; }
-        h1 { margin: 0; font-size: 16px; color: var(--accent); }
-        select { background: #333; color: white; border: 1px solid #444; padding: 5px; border-radius: 4px; }
-
-        #game-area { 
-            flex: 1; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: center; 
-            position: relative; 
-            padding: 10px; 
-            padding-bottom: 140px;
-        }
-        
-        #myBoard { width: 100%; max-width: 400px; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
-        .arrow-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
-
-        #tutor-container { 
-            position: fixed; 
-            bottom: 100px;
-            left: 10px; 
-            right: 10px; 
-            display: flex; 
-            align-items: flex-end; 
-            gap: 10px; 
-            z-index: 20; 
-        }
-        
-        #dog-avatar { 
-            width: 50px; 
-            height: 50px; 
-            background: url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain; 
-            filter: drop-shadow(0 0 5px rgba(255,152,0,0.5)); 
-            transition: transform 0.2s; 
-        }
-        #dog-avatar.happy { transform: scale(1.1) rotate(5deg); }
-        #dog-avatar.sad { transform: scale(0.9) rotate(-5deg); filter: grayscale(1); }
-        
-        #speech-bubble { 
-            background: var(--bubble); 
-            padding: 10px; 
-            border-radius: 12px; 
-            border-left: 4px solid var(--accent); 
-            flex: 1; 
-            font-size: 13px; 
-            line-height: 1.3; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3); 
+        :root {
+            --bg-primary: #0f0f13;
+            --bg-secondary: #1a1a24;
+            --accent: #ff9f43;
+            --accent-glow: rgba(255, 159, 67, 0.4);
+            --text-main: #ffffff;
+            --text-muted: #8b8b9e;
+            --success: #2ed573;
+            --error: #ff4757;
+            --board-light: #eeeed2;
+            --board-dark: #769656;
         }
 
-        .controls { 
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Header */
+        header {
+            padding: 15px 20px;
+            background: var(--bg-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--accent), #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .menu-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .menu-btn:active { transform: scale(0.95); }
+
+        /* Game Container */
+        #game-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Board Wrapper for Arrows */
+        #board-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            aspect-ratio: 1/1;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #myBoard {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* SVG Arrows Layer */
+        #arrows-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Tutor (Dog) */
+        #tutor-area {
             position: fixed;
-            bottom: 20px;
-            left: 10px;
-            right: 10px;
-            display: flex; 
-            gap: 10px; 
-            max-width: 400px;
-            margin: 0 auto;
-            z-index: 30;
+            bottom: 100px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            z-index: 200;
+            pointer-events: none; /* Чтобы клики проходили сквозь контейнер */
+        }
+
+        #dog-avatar {
+            width: 70px;
+            height: 70px;
+            background: url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain;
+            filter: drop-shadow(0 0 15px var(--accent-glow));
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        #dog-avatar.happy { transform: translateY(-10px) scale(1.1) rotate(5deg); }
+        #dog-avatar.sad { transform: translateY(5px) scale(0.9) rotate(-5deg); filter: grayscale(0.8); }
+        #dog-avatar.think { animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        #speech-bubble {
+            background: var(--bg-secondary);
+            padding: 15px 20px;
+            border-radius: 20px 20px 20px 5px;
+            border: 1px solid rgba(255,255,255,0.1);
+            flex: 1;
+            font-size: 15px;
+            line-height: 1.5;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        #speech-bubble.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Controls */
+        .controls {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 150;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active { transform: scale(0.96); }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+            box-shadow: 0 4px 20px var(--accent-glow);
         }
         
-        button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
-        .btn-hint { background: var(--accent); color: #000; }
-        .btn-reset { background: #333; color: #fff; }
-        .btn-start { background: #4caf50; color: white; display: none; }
-        .btn-next { background: #2196f3; color: white; display: none; }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
 
-        #quiz-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-        .quiz-box { background: #1e1e1e; padding: 20px; border-radius: 12px; width: 100%; max-width: 350px; text-align: center; border: 1px solid var(--accent); }
-        .quiz-option { display: block; width: 100%; padding: 10px; margin: 8px 0; background: #333; color: white; border: 1px solid #444; border-radius: 6px; cursor: pointer; }
+        .btn-start {
+            background: var(--success);
+            color: white;
+            display: none; /* Скрыта по умолчанию */
+        }
+
+        /* Quiz Overlay */
+        #quiz-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 15, 19, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .quiz-card {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .quiz-question {
+            font-size: 20px;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .quiz-option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .quiz-option:hover { background: rgba(255,255,255,0.1); }
+        .quiz-option.correct { background: var(--success); border-color: var(--success); }
+        .quiz-option.wrong { background: var(--error); border-color: var(--error); }
+
+        /* Menu Overlay */
+        #menu-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-primary);
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .opening-item {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.2s;
+        }
+
+        .opening-item:hover { border-color: var(--accent); transform: translateX(5px); }
+        .opening-name { font-size: 18px; font-weight: 600; }
+        .opening-level { font-size: 12px; color: var(--text-muted); }
+
     </style>
 </head>
 <body>
 
+<!-- Header -->
 <header>
-    <h1 id="lesson-title">Выбери дебют</h1>
-    <select id="opening-select" onchange="onOpeningSelect(this.value)">
-        <option value="" disabled selected>Меню</option>
-    </select>
+    <h1 id="app-title">Chess Master</h1>
+    <button class="menu-btn" onclick="toggleMenu()">Меню</button>
 </header>
 
-<div id="game-area">
-    <div id="myBoard">
-        <svg class="arrow-svg" id="arrow-layer"></svg>
+<!-- Main Game -->
+<div id="game-container">
+    <div id="board-wrapper">
+        <div id="myBoard"></div>
+        <svg id="arrows-layer"></svg>
     </div>
 </div>
 
+<!-- Tutor -->
+<div id="tutor-area">
+    <div id="dog-avatar" onclick="repeatTutor()"></div>
+    <div id="speech-bubble"></div>
+</div>
+
+<!-- Controls -->
 <div class="controls">
-    <button class="btn-reset" onclick="resetGame()">Заново</button>
-    <button class="btn-hint" onclick="showHint()">💡 Подсказка</button>
-    <button class="btn-start" id="btn-start" onclick="startLesson()">🚀 Старт</button>
-    <button class="btn-next" id="btn-next-move" onclick="nextTheoryMove()">Далее ➡️</button>
+    <button class="btn btn-secondary" onclick="resetPosition()">↺ Сброс</button>
+    <button class="btn btn-primary" id="btn-hint" onclick="getHint()">💡 Подсказка</button>
+    <button class="btn btn-start" id="btn-start" onclick="startLesson()">🚀 Начать урок</button>
 </div>
 
-<div id="tutor-container">
-    <div id="dog-avatar"></div>
-    <div id="speech-bubble">Загрузка...</div>
-</div>
-
+<!-- Quiz Overlay -->
 <div id="quiz-overlay">
-    <div class="quiz-box">
-        <h3 id="quiz-question">Вопрос?</h3>
+    <div class="quiz-card">
+        <div class="quiz-question" id="quiz-q">Вопрос?</div>
         <div id="quiz-options"></div>
     </div>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+<!-- Menu Overlay -->
+<div id="menu-overlay" style="display: none;">
+    <div class="menu-header">
+        <h2>Выбери дебют</h2>
+        <button class="menu-btn" onclick="toggleMenu()">Закрыть</button>
+    </div>
+    <div id="openings-list"></div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 
 <script>
-const OPENINGS_DB = {
-    "italian": {
-        name: "Итальянская партия",
+/**
+ * CHESS MASTER PRO - CORE ENGINE
+ * Author: AI Assistant
+ * Version: 2.0 (Production Ready)
+ */
+
+// --- CONFIGURATION ---
+const CONFIG = {
+    pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+    arrowColor: '#ff9f43',
+    arrowWidth: 6,
+    snapSpeed: 200,
+    moveSpeed: 200
+};
+
+// --- DATABASE (OPENINGS) ---
+const OPENINGS = {
+    italian: {
+        id: 'italian',
+        name: 'Итальянская партия',
+        level: 'Новичок',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         moves: [
-            { san: "e4", from: "e2", to: "e4", text: "Классика! Занимаем центр." },
-            { san: "e5", from: "e7", to: "e5", text: "Черные симметрично." },
-            { san: "Nf3", from: "g1", to: "f3", text: "Развиваем коня, атакуем e5." },
-            { san: "Nc6", from: "b8", to: "c6", text: "Защита конем." },
-            { san: "Bc4", from: "f1", to: "c4", text: "Слон на c4! Цель - слабая точка f7." }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Классический старт. Захват центра.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Черные отвечают симметрично.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Развитие коня с атакой на e5.' },
+            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита пешки конем.' },
+            { san: 'Bc4', from: 'f1', to: 'c4', comment: 'Слон на c4! Давление на f7.' }
         ],
-        quiz: { q: "На какую клетку целится слон в Итальянской партии?", options: ["f7", "g7", "h7"], correct: 0 }
+        quiz: {
+            question: 'На какую слабую точку черных давит слон в Итальянской партии?',
+            options: ['f7', 'g7', 'h7', 'd7'],
+            correct: 0
+        }
     },
-    "spanish": {
-        name: "Испанская партия",
+    spanish: {
+        id: 'spanish',
+        name: 'Испанская партия',
+        level: 'Новичок',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         moves: [
-            { san: "e4", from: "e2", to: "e4", text: "Старт." },
-            { san: "e5", from: "e7", to: "e5", text: "Ответ." },
-            { san: "Nf3", from: "g1", to: "f3", text: "Конь f3." },
-            { san: "Nc6", from: "b8", to: "c6", text: "Конь c6." },
-            { san: "Bb5", from: "f1", to: "b5", text: "Слон на b5! Давление на центр." }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
+            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь f3.' },
+            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Конь c6.' },
+            { san: 'Bb5', from: 'f1', to: 'b5', comment: 'Слон b5! Испанская пытка.' }
         ],
-        quiz: { q: "Куда идет слон в Испанской партии?", options: ["c4", "b5", "d3"], correct: 1 }
+        quiz: {
+            question: 'Куда развивается слон в Испанской партии?',
+            options: ['c4', 'b5', 'd3', 'e2'],
+            correct: 1
+        }
     },
-    "sicilian": {
-        name: "Сицилианская защита",
+    sicilian: {
+        id: 'sicilian',
+        name: 'Сицилианская защита',
+        level: 'Средний',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         moves: [
-            { san: "e4", from: "e2", to: "e4", text: "Белые в центр." },
-            { san: "c5", from: "c7", to: "c5", text: "Сицилианская! Асимметрия." }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые в центр.' },
+            { san: 'c5', from: 'c7', to: 'c5', comment: 'Сицилианская! Асимметрия и контратака.' }
         ],
-        quiz: { q: "Какой ход характеризует Сицилианскую защиту?", options: ["e5", "c5", "c6"], correct: 1 }
+        quiz: {
+            question: 'Какой ход определяет Сицилианскую защиту?',
+            options: ['e5', 'c5', 'e6', 'c6'],
+            correct: 1
+        }
     },
-    "french": {
-        name: "Французская защита",
+    french: {
+        id: 'french',
+        name: 'Французская защита',
+        level: 'Средний',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         moves: [
-            { san: "e4", from: "e2", to: "e4", text: "e4" },
-            { san: "e6", from: "e7", to: "e6", text: "Французская. Подготовка d5." },
-            { san: "d4", from: "d2", to: "d4", text: "Белые занимают центр." },
-            { san: "d5", from: "d7", to: "d5", text: "Вызов центру!" }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
+            { san: 'e6', from: 'e7', to: 'e6', comment: 'Французская. Подготовка d5.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'Белые занимают центр.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'Вызов центру!' }
         ],
-        quiz: { q: "Какую пешку черные готовят к удару во Французской?", options: ["c5", "d5", "f5"], correct: 1 }
+        quiz: {
+            question: 'Какую пешку черные готовят к продвижению во Французской?',
+            options: ['c5', 'd5', 'f5', 'e5'],
+            correct: 1
+        }
     },
-    "queens_gambit": {
-        name: "Ферзевый гамбит",
+    carokann: {
+        id: 'carokann',
+        name: 'Защита Каро-Канн',
+        level: 'Средний',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         moves: [
-            { san: "d4", from: "d2", to: "d4", text: "d4. Закрытые дебюты." },
-            { san: "d5", from: "d7", to: "d5", text: "d5." },
-            { san: "c4", from: "c2", to: "c4", text: "Гамбит! Жертва пешки ради центра." }
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
+            { san: 'c6', from: 'c7', to: 'c6', comment: 'Каро-Канн. Надежность.' },
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5. Аналог французской.' }
         ],
-        quiz: { q: "Какую пешку жертвуют в Ферзевом гамбите?", options: ["e4", "c4", "f4"], correct: 1 }
+        quiz: {
+            question: 'Первый ход черных в Каро-Канн?',
+            options: ['c6', 'e6', 'd6', 'g6'],
+            correct: 0
+        }
+    },
+    queensgambit: {
+        id: 'queensgambit',
+        name: 'Ферзевый гамбит',
+        level: 'Продвинутый',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        moves: [
+            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4. Закрытый дебют.' },
+            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5.' },
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'Гамбит! Жертва ради центра.' }
+        ],
+        quiz: {
+            question: 'Какую пешку жертвуют в Ферзевом гамбите?',
+            options: ['e4', 'c4', 'f4', 'd4'],
+            correct: 1
+        }
+    },
+    kingsgambit: {
+        id: 'kingsgambit',
+        name: 'Королевский гамбит',
+        level: 'Продвинутый',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        moves: [
+            { san: 'e4', from: 'e2', to: 'e4', comment: 'e4' },
+            { san: 'e5', from: 'e7', to: 'e5', comment: 'e5' },
+            { san: 'f4', from: 'f2', to: 'f4', comment: 'Романтика! Жертва f4.' }
+        ],
+        quiz: {
+            question: 'Какая пешка идет в бой в Королевском гамбите?',
+            options: ['d4', 'f4', 'g4', 'c4'],
+            correct: 1
+        }
+    },
+    english: {
+        id: 'english',
+        name: 'Английское начало',
+        level: 'Продвинутый',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        moves: [
+            { san: 'c4', from: 'c2', to: 'c4', comment: 'Английское начало. Контроль d5.' }
+        ],
+        quiz: {
+            question: 'Первый ход в Английском начале?',
+            options: ['c4', 'Nf3', 'g3', 'e4'],
+            correct: 0
+        }
     }
 };
 
-let board = null;
-let game = new Chess();
-let currentOpeningKey = null;
-let currentStepIndex = 0;
-let isTheoryPhase = true;
-let isLessonStarted = false;
-let tg = window.Telegram.WebApp;
+// --- STATE MANAGEMENT ---
+const state = {
+    board: null,
+    game: new Chess(),
+    currentOpening: null,
+    stepIndex: 0,
+    phase: 'idle', // idle, theory, practice, quiz
+    tg: window.Telegram.WebApp,
+    lastTutorText: ''
+};
 
-$(document).ready(function() {
-    tg.expand();
-    
-    const select = document.getElementById('opening-select');
-    for (const [key, data] of Object.entries(OPENINGS_DB)) {
-        let opt = document.createElement('option');
-        opt.value = key;
-        opt.innerHTML = data.name;
-        select.appendChild(opt);
+// --- INITIALIZATION ---
+$(document).ready(() => {
+    initTelegram();
+    initBoard();
+    initMenu();
+    tutorSay("Привет! Я твой тренер. Выбери дебют в меню.", "neutral");
+});
+
+function initTelegram() {
+    state.tg.expand();
+    state.tg.ready();
+    if (state.tg.HapticFeedback) {
+        state.tg.HapticFeedback.impactOccurred('light');
     }
+}
 
-    board = Chessboard('myBoard', {
+function initBoard() {
+    state.board = Chessboard('myBoard', {
         draggable: true,
         position: 'start',
+        pieceTheme: CONFIG.pieceTheme,
         onDragStart: onDragStart,
         onDrop: onDrop,
         onSnapEnd: onSnapEnd,
-        pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+        moveSpeed: CONFIG.moveSpeed,
+        snapSpeed: CONFIG.snapSpeed
     });
-
-    say("Привет! Выбери дебют сверху и нажми Старт. 🐶", "neutral");
-});
-
-function say(text, mood = "neutral") {
-    const bubble = document.getElementById('speech-bubble');
-    const dog = document.getElementById('dog-avatar');
-    bubble.innerText = text;
-    dog.className = "";
-    if (mood === "happy") { dog.classList.add("happy"); if(tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success'); }
-    else if (mood === "sad") { dog.classList.add("sad"); if(tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error'); }
-    else { if(tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); }
 }
 
+function initMenu() {
+    const list = document.getElementById('openings-list');
+    for (const [key, data] of Object.entries(OPENINGS)) {
+        const item = document.createElement('div');
+        item.className = 'opening-item';
+        item.onclick = () => selectOpening(key);
+        item.innerHTML = `
+            <div>
+                <div class="opening-name">${data.name}</div>
+                <div class="opening-level">${data.level}</div>
+            </div>
+            <div style="color: var(--accent)">→</div>
+        `;
+        list.appendChild(item);
+    }
+}
+
+// --- TUTOR SYSTEM ---
+function tutorSay(text, mood = 'neutral') {
+    const bubble = document.getElementById('speech-bubble');
+    const dog = document.getElementById('dog-avatar');
+    
+    state.lastTutorText = text;
+    bubble.innerText = text;
+    bubble.classList.add('visible');
+    
+    dog.className = '';
+    if (mood === 'happy') {
+        dog.classList.add('happy');
+        haptic('success');
+    } else if (mood === 'sad') {
+        dog.classList.add('sad');
+        haptic('error');
+    } else if (mood === 'think') {
+        dog.classList.add('think');
+        haptic('light');
+    } else {
+        haptic('light');
+    }
+}
+
+function repeatTutor() {
+    if (state.lastTutorText) tutorSay(state.lastTutorText, 'neutral');
+}
+
+function haptic(type) {
+    if (state.tg.HapticFeedback) {
+        if (type === 'success') state.tg.HapticFeedback.notificationOccurred('success');
+        else if (type === 'error') state.tg.HapticFeedback.notificationOccurred('error');
+        else state.tg.HapticFeedback.impactOccurred(type);
+    }
+}
+
+// --- ARROWS SYSTEM ---
 function drawArrow(from, to) {
-    const svg = document.getElementById('arrow-layer');
+    const svg = document.getElementById('arrows-layer');
     svg.innerHTML = '';
+    
     const boardEl = document.getElementById('myBoard');
     const squareSize = boardEl.clientWidth / 8;
-    const files = {'a':0, 'b':1, 'c':2, 'd':3, 'e':4, 'f':5, 'g':6, 'h':7};
-    const ranks = {'8':0, '7':1, '6':2, '5':3, '4':4, '3':5, '2':6, '1':7};
+    
+    const files = { a:0, b:1, c:2, d:3, e:4, f:5, g:6, h:7 };
+    const ranks = { 8:0, 7:1, 6:2, 5:3, 4:4, 3:5, 2:6, 1:7 };
+    
     const x1 = files[from[0]] * squareSize + squareSize/2;
     const y1 = ranks[from[1]] * squareSize + squareSize/2;
     const x2 = files[to[0]] * squareSize + squareSize/2;
     const y2 = ranks[to[1]] * squareSize + squareSize/2;
     
-    svg.innerHTML = `<defs><marker id="head" orient="auto" markerWidth="4" markerHeight="4" refX="2" refY="2"><path d="M0,0 V4 L4,2 Z" fill="#ff9800" /></marker></defs><path d="M${x1},${y1} L${x2},${y2}" stroke="#ff9800" stroke-width="6" marker-end="url(#head)" stroke-linecap="round" opacity="0.8" />`;
+    const defs = `<defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="${CONFIG.arrowColor}" />
+        </marker>
+    </defs>`;
+    
+    const line = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" 
+        stroke="${CONFIG.arrowColor}" stroke-width="${CONFIG.arrowWidth}" 
+        marker-end="url(#arrowhead)" stroke-linecap="round" opacity="0.9" />`;
+        
+    svg.innerHTML = defs + line;
 }
 
-function clearArrows() { document.getElementById('arrow-layer').innerHTML = ''; }
+function clearArrows() {
+    document.getElementById('arrows-layer').innerHTML = '';
+}
 
-// Выбор дебюта - показываем кнопку Старт
-function onOpeningSelect(key) {
-    currentOpeningKey = key;
-    document.getElementById('lesson-title').innerText = OPENINGS_DB[key].name;
-    document.getElementById('btn-start').style.display = 'block';
-    document.getElementById('btn-next-move').style.display = 'none';
-    say(`Выбран: ${OPENINGS_DB[key].name}. Нажми Старт!`, "neutral");
-    game.reset();
-    board.start();
+// --- GAME LOGIC ---
+function selectOpening(key) {
+    state.currentOpening = OPENINGS[key];
+    state.stepIndex = 0;
+    state.phase = 'idle';
+    
+    document.getElementById('app-title').innerText = state.currentOpening.name;
+    document.getElementById('btn-start').style.display = 'flex';
+    document.getElementById('btn-hint').style.display = 'none';
+    
+    state.game.reset();
+    state.board.start();
     clearArrows();
-    isLessonStarted = false;
+    
+    toggleMenu();
+    tutorSay(`Выбран: ${state.currentOpening.name}. Нажми "Начать урок"!`, 'happy');
 }
 
-// Кнопка Старт
 function startLesson() {
-    if (!currentOpeningKey) return;
-    isLessonStarted = true;
-    currentStepIndex = 0;
-    isTheoryPhase = true;
+    if (!state.currentOpening) return;
+    
+    state.phase = 'theory';
+    state.stepIndex = 0;
+    
     document.getElementById('btn-start').style.display = 'none';
-    say("Поехали! Смотри на подсказку.", "happy");
-    setTimeout(showHint, 500);
+    document.getElementById('btn-hint').style.display = 'flex';
+    
+    tutorSay("Поехали! Смотри на подсказку.", 'happy');
+    setTimeout(getHint, 500);
 }
 
-function showHint() {
-    if (!currentOpeningKey || !isLessonStarted) return;
-    const opening = OPENINGS_DB[currentOpeningKey];
-    if (isTheoryPhase && currentStepIndex < opening.moves.length) {
-        const move = opening.moves[currentStepIndex];
+function getHint() {
+    if (state.phase !== 'theory' || !state.currentOpening) return;
+    
+    const move = state.currentOpening.moves[state.stepIndex];
+    if (move) {
         drawArrow(move.from, move.to);
-        say(move.text, "neutral");
-    } else if (!isTheoryPhase) {
-        say("Теория окончена! Играй против ИИ.", "neutral");
+        tutorSay(move.comment, 'think');
     }
 }
 
-function resetGame() {
-    if(currentOpeningKey && isLessonStarted) {
-        loadOpening(currentOpeningKey);
-    } else {
-        game.reset();
-        board.start();
+function resetPosition() {
+    if (state.currentOpening && state.phase !== 'idle') {
+        state.game.reset();
+        state.board.start();
+        state.stepIndex = 0;
+        state.phase = 'theory';
         clearArrows();
-        say("Доска сброшена.", "neutral");
+        tutorSay("Доска сброшена. Начнем заново.", 'neutral');
+        setTimeout(getHint, 500);
+    } else {
+        state.game.reset();
+        state.board.start();
+        clearArrows();
+        tutorSay("Доска сброшена.", 'neutral');
     }
-}
-
-function loadOpening(key) {
-    currentOpeningKey = key;
-    currentStepIndex = 0;
-    isTheoryPhase = true;
-    isLessonStarted = true;
-    game.reset();
-    board.start();
-    clearArrows();
-    document.getElementById('lesson-title').innerText = OPENINGS_DB[key].name;
-    document.getElementById('btn-start').style.display = 'none';
-    document.getElementById('btn-next-move').style.display = 'none';
-    say(`Изучаем ${OPENINGS_DB[key].name}.`, "neutral");
-    setTimeout(() => showHint(), 500);
 }
 
 function onDragStart(source, piece, position, orientation) {
-    if (!isLessonStarted) {
-        say("Сначала нажми Старт!", "sad");
+    if (state.phase === 'idle') {
+        tutorSay("Сначала выбери дебют и нажми Старт!", 'sad');
         return false;
     }
-    if (game.game_over()) return false;
+    if (state.game.game_over()) return false;
     if (piece.search(/^b/) !== -1) return false;
 }
 
 function onDrop(source, target) {
-    // Сначала разрешаем ходу случиться визуально
     clearArrows();
     
-    // Пробуем сделать ход в движке
-    var move = game.move({
+    const move = state.game.move({
         from: source,
         to: target,
         promotion: 'q'
     });
-
-    // Если ход невозможен по правилам шахмат - возвращаем
+    
     if (move === null) return 'snapback';
+    
+    if (state.phase === 'theory') {
+        handleTheoryMove(move);
+    } else if (state.phase === 'practice') {
+        handlePracticeMove(move);
+    }
+}
 
-    // Ход произошел! Теперь проверяем, правильный ли он по уроку
-    if (isTheoryPhase) {
-        const opening = OPENINGS_DB[currentOpeningKey];
-        const expectedMove = opening.moves[currentStepIndex];
+function handleTheoryMove(move) {
+    const expected = state.currentOpening.moves[state.stepIndex];
+    
+    if (move.san === expected.san) {
+        tutorSay("Верно! " + expected.comment, 'happy');
+        state.stepIndex++;
         
-        if (move.san === expectedMove.san) {
-            // Правильный ход
-            say("Верно! " + expectedMove.text, "happy");
-            currentStepIndex++;
-            
-            if (currentStepIndex >= opening.moves.length) {
-                finishTheory();
-            } else {
-                if (game.turn() === 'b') {
-                    setTimeout(makeTheoryBlackMove, 800);
-                } else {
-                    setTimeout(showHint, 1000);
-                }
-            }
+        if (state.stepIndex >= state.currentOpening.moves.length) {
+            finishTheory();
         } else {
-            // Неправильный ход для этого дебюта
-            say(`Нет, в этом дебюте нужно играть ${expectedMove.san}.`, "sad");
-            game.undo(); // Отменяем ход в движке
-            // Визуально фигура вернется благодаря snapback ниже
-            setTimeout(showHint, 1000);
-            return 'snapback';
+            if (state.game.turn() === 'b') {
+                setTimeout(makeTheoryBlackMove, 600);
+            } else {
+                setTimeout(getHint, 800);
+            }
         }
     } else {
-        // Практика с ИИ
-        say("Ход принят. Думаю...", "neutral");
-        setTimeout(makeAiMove, 500);
+        tutorSay(`Нет, в этом дебюте ходят ${expected.san}. Попробуй еще раз.`, 'sad');
+        state.game.undo();
+        setTimeout(getHint, 1000);
+        return 'snapback';
     }
 }
 
 function makeTheoryBlackMove() {
-    const opening = OPENINGS_DB[currentOpeningKey];
-    const moveData = opening.moves[currentStepIndex];
-    game.move(moveData.san);
-    board.position(game.fen());
-    say(`Черные: ${moveData.san}.`, "neutral");
-    currentStepIndex++;
-    if (currentStepIndex >= opening.moves.length) {
+    const moveData = state.currentOpening.moves[state.stepIndex];
+    state.game.move(moveData.san);
+    state.board.position(state.game.fen());
+    tutorSay(`Черные: ${moveData.san}. ${moveData.comment}`, 'neutral');
+    state.stepIndex++;
+    
+    if (state.stepIndex >= state.currentOpening.moves.length) {
         finishTheory();
     } else {
-        setTimeout(showHint, 1000);
+        setTimeout(getHint, 800);
     }
-}
-
-function nextTheoryMove() {
-    document.getElementById('btn-next-move').style.display = 'none';
-    showHint();
 }
 
 function finishTheory() {
-    isTheoryPhase = false;
-    document.getElementById('btn-next-move').style.display = 'none';
-    say("Теория окончена! Теперь практика с ИИ.", "happy");
+    state.phase = 'practice';
+    tutorSay("Теория пройдена! Теперь играй против ИИ.", 'happy');
     setTimeout(startQuiz, 1000);
 }
 
-function makeAiMove() {
-    const moves = game.moves();
-    if (moves.length === 0) return;
-    const randomMove = moves[Math.floor(Math.random() * moves.length)];
-    game.move(randomMove);
-    board.position(game.fen());
-    say(`ИИ: ${randomMove}. Твой ход!`, "neutral");
+function handlePracticeMove(move) {
+    tutorSay("Ход принят. Думаю...", 'think');
+    setTimeout(makeAiMove, 500);
 }
 
+function makeAiMove() {
+    const moves = state.game.moves();
+    if (moves.length === 0) return;
+    
+    const randomMove = moves[Math.floor(Math.random() * moves.length)];
+    state.game.move(randomMove);
+    state.board.position(state.game.fen());
+    tutorSay(`ИИ ответил: ${randomMove}. Твой ход!`, 'neutral');
+}
+
+// --- QUIZ SYSTEM ---
 function startQuiz() {
-    const opening = OPENINGS_DB[currentOpeningKey];
-    if (!opening.quiz) return;
+    if (!state.currentOpening.quiz) return;
+    
     const overlay = document.getElementById('quiz-overlay');
-    document.getElementById('quiz-question').innerText = opening.quiz.q;
-    const optsDiv = document.getElementById('quiz-options');
-    optsDiv.innerHTML = '';
-    opening.quiz.options.forEach((opt, idx) => {
+    const qEl = document.getElementById('quiz-q');
+    const optsEl = document.getElementById('quiz-options');
+    
+    qEl.innerText = state.currentOpening.quiz.question;
+    optsEl.innerHTML = '';
+    
+    state.currentOpening.quiz.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.className = 'quiz-option';
         btn.innerText = opt;
-        btn.onclick = () => checkQuizAnswer(idx, opening.quiz.correct);
-        optsDiv.appendChild(btn);
+        btn.onclick = () => checkAnswer(idx, btn);
+        optsEl.appendChild(btn);
     });
+    
     overlay.style.display = 'flex';
 }
 
-function checkQuizAnswer(selected, correct) {
-    if (selected === correct) {
-        say("Правильно! Продолжай практику!", "happy");
-        document.getElementById('quiz-overlay').style.display = 'none';
+function checkAnswer(selectedIdx, btnEl) {
+    const correctIdx = state.currentOpening.quiz.correct;
+    const options = document.querySelectorAll('.quiz-option');
+    
+    options.forEach(opt => opt.disabled = true);
+    
+    if (selectedIdx === correctIdx) {
+        btnEl.classList.add('correct');
+        tutorSay("Правильно! Ты молодец!", 'happy');
+        setTimeout(() => {
+            document.getElementById('quiz-overlay').style.display = 'none';
+        }, 1500);
     } else {
-        say("Ошибка... Попробуй вспомнить теорию.", "sad");
+        btnEl.classList.add('wrong');
+        options[correctIdx].classList.add('correct');
+        tutorSay("Ошибка... Запомни правильный ответ.", 'sad');
+        setTimeout(() => {
+            document.getElementById('quiz-overlay').style.display = 'none';
+        }, 2500);
     }
 }
 
+// --- UI HELPERS ---
+function toggleMenu() {
+    const menu = document.getElementById('menu-overlay');
+    menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+}
+
 function onSnapEnd() {
-    board.position(game.fen());
+    state.board.position(state.game.fen());
 }
 </script>
+
 </body>
 </html>
