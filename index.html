@@ -110,52 +110,61 @@
             z-index: 50;
         }
 
-        /* Tutor (Dog) */
+                /* Tutor (Dog) - Адаптивный */
         #tutor-area {
             position: fixed;
-            bottom: 100px;
+            bottom: 20px; /* На ПК прижимаем к самому низу */
             left: 20px;
             right: 20px;
             display: flex;
             gap: 15px;
             align-items: flex-end;
             z-index: 200;
-            pointer-events: none; /* Чтобы клики проходили сквозь контейнер */
+            pointer-events: none;
         }
 
         #dog-avatar {
-            width: 70px;
-            height: 70px;
+            width: 50px; /* Уменьшили с 70px до 50px */
+            height: 50px;
             background: url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain;
-            filter: drop-shadow(0 0 15px var(--accent-glow));
+            filter: drop-shadow(0 0 10px var(--accent-glow));
             transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             pointer-events: auto;
             cursor: pointer;
         }
 
-        #dog-avatar.happy { transform: translateY(-10px) scale(1.1) rotate(5deg); }
-        #dog-avatar.sad { transform: translateY(5px) scale(0.9) rotate(-5deg); filter: grayscale(0.8); }
-        #dog-avatar.think { animation: pulse 1.5s infinite; }
-
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
+        /* Для мобильных устройств (экран меньше 600px) */
+        @media (max-width: 600px) {
+            #tutor-area {
+                bottom: 90px; /* На телефоне поднимаем выше, чтобы не закрывать кнопки */
+            }
+            #dog-avatar {
+                width: 60px; /* На телефоне чуть больше */
+                height: 60px;
+            }
+            #speech-bubble {
+                font-size: 14px;
+                padding: 12px 16px;
+            }
         }
 
-        #speech-bubble {
-            background: var(--bg-secondary);
-            padding: 15px 20px;
-            border-radius: 20px 20px 20px 5px;
-            border: 1px solid rgba(255,255,255,0.1);
-            flex: 1;
-            font-size: 15px;
-            line-height: 1.5;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            opacity: 0;
-            transform: translateY(20px);
-            transition: all 0.3s ease;
-            pointer-events: auto;
+        /* Для ПК (экран больше 600px) */
+        @media (min-width: 601px) {
+            #tutor-area {
+                bottom: 20px; /* На ПК прижимаем к низу */
+                max-width: 600px; /* Ограничиваем ширину, чтобы не растягивалась на весь экран */
+                margin: 0 auto; /* Центрируем */
+                left: 0;
+                right: 0;
+            }
+            #dog-avatar {
+                width: 45px; /* На ПК еще меньше */
+                height: 45px;
+            }
+            #speech-bubble {
+                font-size: 13px;
+                padding: 10px 15px;
+            }
         }
 
         #speech-bubble.visible {
