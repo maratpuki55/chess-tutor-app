@@ -1,939 +1,474 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Chess Master Pro</title>
-    
-    <!-- Telegram WebApp SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    
-    <!-- Chessboard.js CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
-    
-    <style>
-        :root {
-            --bg-primary: #0f0f13;
-            --bg-secondary: #1a1a24;
-            --accent: #ff9f43;
-            --accent-glow: rgba(255, 159, 67, 0.4);
-            --text-main: #ffffff;
-            --text-muted: #8b8b9e;
-            --success: #2ed573;
-            --error: #ff4757;
-            --board-light: #eeeed2;
-            --board-dark: #769656;
-        }
-
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        
-        body {
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            user-select: none;
-        }
-
-        /* Header */
-        header {
-            padding: 15px 20px;
-            background: var(--bg-secondary);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-            z-index: 100;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 18px;
-            font-weight: 700;
-            background: linear-gradient(45deg, var(--accent), #ff6b6b);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .menu-btn {
-            background: rgba(255,255,255,0.1);
-            border: none;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 14px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .menu-btn:active { transform: scale(0.95); }
-
-                #game-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            position: relative;
-            padding-bottom: 100px; /* Отступ снизу для собаки и кнопок */
-        }
-
-        @media (min-width: 601px) {
-            #game-container {
-                padding-bottom: 80px; /* На ПК меньше отступ, так как собака ниже */
-            }
-        }
-
-        /* Board Wrapper for Arrows */
-        #board-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 450px;
-            aspect-ratio: 1/1;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        #myBoard {
-            width: 100%;
-            height: 100%;
-        }
-
-        /* SVG Arrows Layer */
-        #arrows-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 50;
-        }
-
-                /* Tutor (Dog) - Адаптивный */
-        #tutor-area {
-            position: fixed;
-            bottom: 20px; /* На ПК прижимаем к самому низу */
-            left: 20px;
-            right: 20px;
-            display: flex;
-            gap: 15px;
-            align-items: flex-end;
-            z-index: 200;
-            pointer-events: none;
-        }
-
-        #dog-avatar {
-            width: 50px; /* Уменьшили с 70px до 50px */
-            height: 50px;
-            background: url('https://cdn-icons-png.flaticon.com/512/616/616408.png') no-repeat center/contain;
-            filter: drop-shadow(0 0 10px var(--accent-glow));
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            pointer-events: auto;
-            cursor: pointer;
-        }
-
-        /* Для мобильных устройств (экран меньше 600px) */
-        @media (max-width: 600px) {
-            #tutor-area {
-                bottom: 90px; /* На телефоне поднимаем выше, чтобы не закрывать кнопки */
-            }
-            #dog-avatar {
-                width: 60px; /* На телефоне чуть больше */
-                height: 60px;
-            }
-            #speech-bubble {
-                font-size: 14px;
-                padding: 12px 16px;
-            }
-        }
-
-        /* Для ПК (экран больше 600px) */
-        @media (min-width: 601px) {
-            #tutor-area {
-                bottom: 20px; /* На ПК прижимаем к низу */
-                max-width: 600px; /* Ограничиваем ширину, чтобы не растягивалась на весь экран */
-                margin: 0 auto; /* Центрируем */
-                left: 0;
-                right: 0;
-            }
-            #dog-avatar {
-                width: 45px; /* На ПК еще меньше */
-                height: 45px;
-            }
-            #speech-bubble {
-                font-size: 13px;
-                padding: 10px 15px;
-            }
-        }
-
-        #speech-bubble.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-                .controls {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            display: flex;
-            gap: 12px;
-            z-index: 150;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        @media (max-width: 600px) {
-            .controls {
-                bottom: 20px; /* На телефоне кнопки внизу */
-            }
-        }
-
-        .btn {
-            flex: 1;
-            padding: 16px;
-            border: none;
-            border-radius: 16px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn:active { transform: scale(0.96); }
-        
-        .btn-primary {
-            background: var(--accent);
-            color: #000;
-            box-shadow: 0 4px 20px var(--accent-glow);
-        }
-        
-        .btn-secondary {
-            background: rgba(255,255,255,0.1);
-            color: white;
-            backdrop-filter: blur(10px);
-        }
-
-        .btn-start {
-            background: var(--success);
-            color: white;
-            display: none; /* Скрыта по умолчанию */
-        }
-
-        /* Quiz Overlay */
-        #quiz-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 15, 19, 0.95);
-            backdrop-filter: blur(10px);
-            z-index: 1000;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 30px;
-        }
-
-        .quiz-card {
-            background: var(--bg-secondary);
-            padding: 30px;
-            border-radius: 24px;
-            width: 100%;
-            max-width: 400px;
-            text-align: center;
-            border: 1px solid rgba(255,255,255,0.1);
-            animation: slideUp 0.4s ease;
-        }
-
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(50px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .quiz-question {
-            font-size: 20px;
-            margin-bottom: 25px;
-            font-weight: 600;
-        }
-
-        .quiz-option {
-            display: block;
-            width: 100%;
-            padding: 15px;
-            margin: 10px 0;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 12px;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .quiz-option:hover { background: rgba(255,255,255,0.1); }
-        .quiz-option.correct { background: var(--success); border-color: var(--success); }
-        .quiz-option.wrong { background: var(--error); border-color: var(--error); }
-
-        /* Menu Overlay */
-        #menu-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: var(--bg-primary);
-            z-index: 900;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .menu-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-        }
-
-        .opening-item {
-            background: var(--bg-secondary);
-            padding: 20px;
-            border-radius: 16px;
-            margin-bottom: 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            border: 1px solid rgba(255,255,255,0.05);
-            transition: 0.2s;
-        }
-
-        .opening-item:hover { border-color: var(--accent); transform: translateX(5px); }
-        .opening-name { font-size: 18px; font-weight: 600; }
-        .opening-level { font-size: 12px; color: var(--text-muted); }
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chess Academy</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{--bg:#0e1015;--card:#171a22;--card2:#1f2330;--line:rgba(255,255,255,.07);--tx:#f2f3f7;--mut:#8d93a6;--acc:#f5b94a;--acc2:#ff8a4c;--ok:#3ddc97;--bad:#ff5d6c;--trap:#b583ff;--light:#ecdcc0;--dark:#a8825d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
+.top small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.pill{background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:13px}
+.pill:active{transform:scale(.96)}
+#boardBox{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55);aspect-ratio:1}
+#board{display:block;width:100%;height:100%;touch-action:none}
+.tutor{display:flex;gap:10px;align-items:flex-start;margin:14px 0 10px}
+.dog{width:44px;height:44px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:24px;box-shadow:0 4px 14px rgba(245,185,74,.3)}
+.bubble{background:var(--card);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px;flex:1;min-height:44px}
+.bubble b{color:var(--acc)}
+.bubble.trap{border-color:var(--trap)}.bubble.bad{border-color:var(--bad)}.bubble.good{border-color:var(--ok)}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;background:none;padding:9px 2px;font-size:13px;white-space:nowrap;border-radius:9px;color:var(--mut);font-weight:600}
+.seg button.on{background:var(--card2);color:var(--tx)}
+.nav{display:flex;gap:8px}
+.nav button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
+.nav button:active{background:var(--card2)}
+.nav .main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1204;font-weight:700;border:0}
+h3{margin:18px 0 8px;font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;text-align:left}
+.chip b{font-size:16px;margin-right:6px}.chip span{color:var(--mut);font-size:12px}
+.chip:active{border-color:var(--acc)}
+.chip.t{border-color:rgba(181,131,255,.5)}.chip.t b{color:var(--trap)}
+.moves{overflow-wrap:anywhere;max-width:100%;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut);line-height:1.9;min-height:44px}
+.moves i{font-style:normal;color:var(--mut);opacity:.6;margin-right:3px}
+.moves em{display:inline-block;font-style:normal;color:var(--tx);margin-right:8px;padding:2px 6px;border-radius:6px}
+.moves em.cur{background:var(--acc);color:#1a1204;font-weight:700}
+.trap{display:block;width:100%;text-align:left;background:linear-gradient(135deg,rgba(181,131,255,.14),rgba(181,131,255,.04));border:1px solid rgba(181,131,255,.35);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.trap b{color:var(--trap)}.trap span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+#menu{position:fixed;inset:0;background:var(--bg);z-index:10;padding:max(14px,env(safe-area-inset-top)) 14px 30px;overflow-y:auto;display:none}
+#menu.show{display:block}
+.grp{margin:16px 0 8px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.op{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:8px;text-align:left}
+.op:active{border-color:var(--acc)}
+.op .ic{width:38px;height:38px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-size:20px;flex:none}
+.op div{flex:1}.op b{display:block}.op small{color:var(--mut)}
+.op em{font-style:normal;font-size:11px;padding:3px 8px;border-radius:99px;background:var(--card2);color:var(--mut)}
+#pay,.ov{position:fixed;inset:0;background:rgba(5,6,10,.8);backdrop-filter:blur(6px);z-index:30;display:none;align-items:flex-end;justify-content:center}
+#pay.show{display:flex}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));width:100%;max-width:520px;text-align:center}
+.sheet h2{margin:6px 0}.sheet p{color:var(--mut);margin:6px 0 16px}
+.big{width:100%;padding:15px;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1204;font-weight:700;font-size:16px;margin-bottom:8px}
+.ghost{width:100%;padding:13px;border-radius:14px;background:var(--card2)}
+.hero{background:linear-gradient(135deg,rgba(61,220,151,.18),rgba(61,220,151,.04));border:1px solid rgba(61,220,151,.4);border-radius:18px;padding:16px;margin:6px 0 10px;width:100%;text-align:left}
+.hero.sub{background:linear-gradient(135deg,rgba(245,185,74,.2),rgba(245,185,74,.04));border-color:rgba(245,185,74,.45)}
+.hero b{font-size:17px}.hero span{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.op.lock{opacity:.55}
+.chip.ok{background:var(--ok);color:#06241a;border-color:var(--ok)}.chip.no{background:var(--bad);border-color:var(--bad)}
+.progress{height:6px;background:var(--card);border-radius:9px;overflow:hidden;margin:8px 0}.progress i{display:block;height:100%;background:var(--acc);transition:.3s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.shake{animation:sh .35s}
+</style>
 </head>
 <body>
 
-<!-- Header -->
-<header>
-    <h1 id="app-title">Chess Master</h1>
-    <button class="menu-btn" onclick="toggleMenu()">Меню</button>
-</header>
-
-<!-- Main Game -->
-<div id="game-container">
-    <div id="board-wrapper">
-        <div id="myBoard"></div>
-        <svg id="arrows-layer"></svg>
-    </div>
+<div class="top">
+  <h1 id="title">Chess Academy<small id="sub">Выбери дебют</small></h1>
+  <button class="pill" onclick="openMenu()">☰ Дебюты</button>
 </div>
 
-<!-- Tutor -->
-<div id="tutor-area">
-    <div id="dog-avatar" onclick="repeatTutor()"></div>
-    <div id="speech-bubble"></div>
+<div id="boardBox"><svg id="board" viewBox="0 0 800 800"></svg></div>
+
+<div class="tutor"><div class="dog">🐶</div><div class="bubble" id="say">Привет! Я Шарик. Выбери дебют — разберём его вместе.</div></div>
+
+<div class="seg"><button id="mStudy" class="on" onclick="setMode('study')">📖 Разбор</button><button id="mLesson" onclick="setMode('lesson')">🎓 Урок</button><button id="mPractice" onclick="setMode('practice')">🎯 Практика</button></div>
+
+<div class="nav">
+  <button onclick="reset()">↺</button>
+  <button onclick="back()">◀</button>
+  <button class="main" id="hintBtn" onclick="hint()">💡 Подсказка</button>
+  <button onclick="fwd()">▶</button>
 </div>
 
-<!-- Controls -->
-<div class="controls">
-    <button class="btn btn-secondary" onclick="resetPosition()">↺ Сброс</button>
-    <button class="btn btn-primary" id="btn-hint" onclick="getHint()">💡 Подсказка</button>
-    <button class="btn btn-start" id="btn-start" onclick="startLesson()">🚀 Начать урок</button>
-</div>
+<div id="quizBox" style="display:none"><div class="progress"><i id="qbar"></i></div><div class="chips" id="qopts"></div></div>
+<h3>Ходы партии</h3>
+<div class="moves" id="moves">—</div>
 
-<!-- Quiz Overlay -->
-<div id="quiz-overlay">
-    <div class="quiz-card">
-        <div class="quiz-question" id="quiz-q">Вопрос?</div>
-        <div id="quiz-options"></div>
-    </div>
-</div>
+<div id="forkBox"><h3>🔀 Развилка — как продолжить</h3><div class="chips" id="forks"></div></div>
 
-<!-- Menu Overlay -->
-<div id="menu-overlay" style="display: none;">
-    <div class="menu-header">
-        <h2>Выбери дебют</h2>
-        <button class="menu-btn" onclick="toggleMenu()">Закрыть</button>
-    </div>
-    <div id="openings-list"></div>
-</div>
+<div id="trapBox"><h3>🪤 Ловушки в этом дебюте</h3><div id="traps"></div></div>
 
-<!-- Scripts -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<div id="pay"><div class="sheet"><div style="font-size:44px">🔒</div><h2>Урок доступен по подписке</h2>
+<p>Первый урок был бесплатным. Все дебюты, ловушки и практика — <b>20 ⭐ за 2 месяца</b>.</p>
+<button class="big" onclick="goBuy()">💎 Оформить подписку</button><button class="ghost" onclick="$('pay').classList.remove('show')">Позже</button></div></div>
+
+<div id="menu" class="show">
+  <div class="top"><h1>🐶 Привет! Чему научимся?</h1><button class="pill" onclick="closeMenu()">✕ Закрыть</button></div>
+  <div id="hero"></div><div id="list"></div>
+</div>
 
 <script>
-/**
- * CHESS MASTER PRO - CORE ENGINE
- * Author: AI Assistant
- * Version: 2.0 (Production Ready)
- */
+// ===== ДАННЫЕ: линии записаны полными списками ходов от начала партии =====
+// L(название, ходы, комментарий) — вариант;  T(название, ходы, объяснение) — ловушка
+const L=(n,m,c)=>({n,m:m.split(' '),c}), T=(n,m,c)=>({n,m:m.split(' '),c,trap:1});
+const OPENINGS=[
+{id:'italian',name:'Итальянская партия',ic:'🏛️',lvl:'Новичок',grp:'1.e4 e5',side:'w',
+ lines:[
+  L('Джуоко Пьяно','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O','Спокойная игра: c3 и d3, медленная манёвренная борьба.'),
+  L('Атака Эванса','e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O','Жертвуем пешку b4 ради быстрого центра и атаки.'),
+  L('Защита двух коней','e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5+ c6 dxc6 bxc6 Be2 h6 Nf3 e4 Ne5 Bd6','Острая теория: чёрные отдают пешку за активность.'),
+  T('Печень по-жареному','e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6 Nc3 Nb4','Жадное 5...Nxd5? — король чёрных выходит в центр под атаку. Правильно 5...Na5.')]},
+{id:'legall',name:'Мат Леграля',ic:'⚡',lvl:'Новичок',grp:'Ловушки-классика',side:'w',
+ lines:[
+  T('Мат Леграля','e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#','Это защита Филидора. Жертвуем ферзя! Три лёгкие фигуры ставят мат: Nd5#.')]},
+{id:'spanish',name:'Испанская партия',ic:'🇪🇸',lvl:'Средний',grp:'1.e4 e5',side:'w',
+ lines:[
+  L('Закрытый вариант','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O','Классика: белые копят давление в центре годами.'),
+  L('Берлинская стена','e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8','Ферзи разменяны рано, зато позиция чёрных очень прочная.'),
+  L('Вариант обмена','e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O','Белые портят пешки чёрных и играют на лучший эндшпиль.'),
+  T('Ловушка Ноев ковчег','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4','Пешки b5-c5-c4 запирают слона b3. Не спеши с Qxd4: сыграй c3 вместо этого.')]},
+{id:'petrov',name:'Русская партия',ic:'🐻',lvl:'Средний',grp:'1.e4 e5',side:'w',
+ lines:[
+  L('Основная линия','e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7','Чёрные контратакуют и быстро уравнивают.'),
+  T('Ловушка ферзя','e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+','4...Nf6?? — вскрытый шах от Qe2 и вилка: Nc6+ выигрывает ферзя. Правильно 4...Qe7.')]},
+{id:'kg',name:'Королевский гамбит',ic:'👑',lvl:'Средний',grp:'1.e4 e5',side:'w',
+ lines:[
+  L('Принятый: Кизерицкий','e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5 Nf6 Bc4 d5 exd5 Bd6','Дикие осложнения, обоюдоострая игра.'),
+  L('Гамбит Музио','e4 e5 f4 exf4 Nf3 g5 Bc4 g4 O-O gxf3 Qxf3','Жертва коня за мощную атаку по линии f.'),
+  L('Отказанный','e4 e5 f4 Bc5 Nf3 d6 c3 Nf6 d4 Bb6','Чёрные не берут пешку — белые получают центр.'),
+  T('Шах ферзём — ошибка','e4 e5 f4 exf4 Nf3 Qh4+ Nxh4','3...Qh4+?? — конь f3 бьёт h4, ферзь потерян.')]},
+{id:'sicilian',name:'Сицилианская защита',ic:'🌋',lvl:'Продвинутый',grp:'1.e4 …',side:'b',
+ lines:[
+  L('Найдорф','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6','Любимая защита Фишера и Каспарова: гибкая и боевая.'),
+  L('Дракон','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6','Фианкетто слона g7. Белые рокируются в длинную — взаимные атаки!'),
+  L('Закрытая','e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6','Спокойная система, избегающая теории.'),
+  L('Алапин','e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 e6','Белые строят центр пешками c3+d4.'),
+  T('Отравленная пешка','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 e6 f4 Qb6 Qd2 Qxb2 Rb1 Qa3','Ферзь забирает b2, но рискует застрять в тылу противника.')]},
+{id:'french',name:'Французская защита',ic:'🥖',lvl:'Средний',grp:'1.e4 …',side:'b',
+ lines:[
+  L('Продвижение','e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6','Белые давят пешкой e5, чёрные бьют по базе d4.'),
+  L('Винавер','e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7','Острейшая линия: у белых пара слонов, у чёрных — слабости.'),
+  L('Классическая','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7','Позиционная борьба вокруг центра.'),
+  L('Обмен','e4 e6 d4 d5 exd5 exd5 Nf3 Nf6','Симметрия и быстрая ничья — для спокойных партий.')]},
+{id:'caro',name:'Защита Каро-Канн',ic:'🛡️',lvl:'Новичок',grp:'1.e4 …',side:'b',
+ lines:[
+  L('Продвижение','e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5','Слон вышел за цепочку пешек — главный плюс Каро-Канн.'),
+  L('Классическая','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7','Прочная структура, чёрные просто развиваются.'),
+  L('Атака Панова','e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6','Острая игра с изолированной пешкой.'),
+  T('Мат на d6','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6 Nd6#','5...Ngf6?? — пешка e7 связана ферзём, конь ставит мат. Правильно 5...Ndf6 или 5...e6.')]},
+{id:'qg',name:'Ферзевый гамбит',ic:'♛',lvl:'Средний',grp:'1.d4 …',side:'w',
+ lines:[
+  L('Отказанный (QGD)','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6','Классический «турнирный» вариант.'),
+  L('Принятый (QGA)','d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6','Белые вернут пешку и получат прекрасный центр.'),
+  L('Славянская','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5','Чёрные берегут слона c8.'),
+  T('Ловушка слона','d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8','Выигрыш пешки на d5 — обман: чёрные забирают ферзя и фигуру. Белым играть 6.e3.'),
+  T('Ловушка в QGA','d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5 Qf3','Ферзь бьёт и ладью a8, и пешку f7 — двойной удар.')]},
+{id:'london',name:'Лондонская система',ic:'🎡',lvl:'Новичок',grp:'1.d4 …',side:'w',
+ lines:[
+  L('Против d5','d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O','Универсальная схема — выучи один раз и играй всегда.'),
+  L('Против староиндийской','d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O h3 d6 Be2','Тот же план: e3, Nf3, h3, Be2.')]}
+];
 
-// --- CONFIGURATION ---
-const CONFIG = {
-    pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-    arrowColor: '#ff9f43',
-    arrowWidth: 6,
-    snapSpeed: 200,
-    moveSpeed: 200
-};
-
-// --- DATABASE (OPENINGS) ---
-// --- DATABASE (OPENINGS) - EXPANDED VERSION ---
-const OPENINGS = {
-    // === ОТКРЫТЫЕ ДЕБЮТЫ (1.e4 e5) ===
-    italian: {
-        id: 'italian', name: 'Итальянская партия', level: 'Новичок',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Захват центра.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Симметричный ответ.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Атака на e5.' },
-            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита конем.' },
-            { san: 'Bc4', from: 'f1', to: 'c4', comment: 'Давление на f7.' }
-        ],
-        quiz: { question: 'На какую точку давит слон?', options: ['f7', 'g7', 'h7'], correct: 0 }
-    },
-    spanish: {
-        id: 'spanish', name: 'Испанская партия', level: 'Новичок',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь f3.' },
-            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Конь c6.' },
-            { san: 'Bb5', from: 'f1', to: 'b5', comment: 'Связка коня.' }
-        ],
-        quiz: { question: 'Куда идет слон?', options: ['c4', 'b5', 'd3'], correct: 1 }
-    },
-    scotch: {
-        id: 'scotch', name: 'Шотландская партия', level: 'Новичок',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Центр.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь.' },
-            { san: 'Nc6', from: 'b8', to: 'c6', comment: 'Защита.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'Ранний прорыв в центре!' }
-        ],
-        quiz: { question: 'Какой пешкой прорываются белые?', options: ['d4', 'c4', 'f4'], correct: 0 }
-    },
-    kings_gambit: {
-        id: 'kings_gambit', name: 'Королевский гамбит', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'f4', from: 'f2', to: 'f4', comment: 'Жертва ради атаки!' }
-        ],
-        quiz: { question: 'Какую пешку жертвуют?', options: ['f4', 'd4', 'c4'], correct: 0 }
-    },
-    vienna: {
-        id: 'vienna', name: 'Венская партия', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь на c3. Контроль d5.' }
-        ],
-        quiz: { question: 'Куда развивается конь?', options: ['c3', 'f3', 'd2'], correct: 0 }
-    },
-    russian: {
-        id: 'russian', name: 'Русская партия (Защита Петрова)', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Атака.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Контратака! Русская партия.' }
-        ],
-        quiz: { question: 'Чем отвечают черные?', options: ['Nf6', 'Nc6', 'd6'], correct: 0 }
-    },
-    philidor: {
-        id: 'philidor', name: 'Защита Филидора', level: 'Новичок',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Старт.' },
-            { san: 'e5', from: 'e7', to: 'e5', comment: 'Ответ.' },
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Конь.' },
-            { san: 'd6', from: 'd7', to: 'd6', comment: 'Крепкая защита пешкой.' }
-        ],
-        quiz: { question: 'Какой ход черных?', options: ['d6', 'Nc6', 'Nf6'], correct: 0 }
-    },
-
-    // === ПОЛУОТКРЫТЫЕ ДЕБЮТЫ (1.e4 ...) ===
-    sicilian: {
-        id: 'sicilian', name: 'Сицилианская защита', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'c5', from: 'c7', to: 'c5', comment: 'Сицилианская! Контригра.' }
-        ],
-        quiz: { question: 'Ход черных?', options: ['c5', 'e5', 'e6'], correct: 0 }
-    },
-    french: {
-        id: 'french', name: 'Французская защита', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'e6', from: 'e7', to: 'e6', comment: 'Подготовка d5.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'Вызов!' }
-        ],
-        quiz: { question: 'Что готовят черные?', options: ['d5', 'c5', 'e5'], correct: 0 }
-    },
-    caro_kann: {
-        id: 'caro_kann', name: 'Защита Каро-Канн', level: 'Средний',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'c6', from: 'c7', to: 'c6', comment: 'Каро-Канн.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'Удар.' }
-        ],
-        quiz: { question: 'Первый ход черных?', options: ['c6', 'e6', 'd6'], correct: 0 }
-    },
-    pirc: {
-        id: 'pirc', name: 'Защита Пирца-Уфимцева', level: 'Продвинутый',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'd6', from: 'd7', to: 'd6', comment: 'Гибкая защита.' },
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'Центр.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Атака на e4.' }
-        ],
-        quiz: { question: 'Первый ход черных?', options: ['d6', 'g6', 'Nf6'], correct: 0 }
-    },
-    scandinavian: {
-        id: 'scandinavian', name: 'Скандинавская защита', level: 'Новичок',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'Сразу в центр!' }
-        ],
-        quiz: { question: 'Ответ черных?', options: ['d5', 'e5', 'c5'], correct: 0 }
-    },
-    alekhine: {
-        id: 'alekhine', name: 'Защита Алехина', level: 'Продвинутый',
-        moves: [
-            { san: 'e4', from: 'e2', to: 'e4', comment: 'Белые.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Провокация! Защита Алехина.' }
-        ],
-        quiz: { question: 'Чем ходят черные?', options: ['Nf6', 'd5', 'c5'], correct: 0 }
-    },
-
-    // === ЗАКРЫТЫЕ ДЕБЮТЫ (1.d4 ...) ===
-    queens_gambit: {
-        id: 'queens_gambit', name: 'Ферзевый гамбит', level: 'Средний',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5.' },
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'Гамбит!' }
-        ],
-        quiz: { question: 'Какую пешку жертвуют?', options: ['c4', 'e4', 'f4'], correct: 0 }
-    },
-    london: {
-        id: 'london', name: 'Лондонская система', level: 'Новичок',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'd5.' },
-            { san: 'Bf4', from: 'c1', to: 'f4', comment: 'Слон на f4. Лондон.' }
-        ],
-        quiz: { question: 'Куда идет слон?', options: ['f4', 'g5', 'e3'], correct: 0 }
-    },
-    nimzo_indian: {
-        id: 'nimzo_indian', name: 'Защита Нимцовича', level: 'Продвинутый',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
-            { san: 'e6', from: 'e7', to: 'e6', comment: 'Подготовка.' },
-            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
-            { san: 'Bb4', from: 'f8', to: 'b4', comment: 'Связка! Нимцович.' }
-        ],
-        quiz: { question: 'Куда идет слон черных?', options: ['b4', 'g7', 'e7'], correct: 0 }
-    },
-    kings_indian: {
-        id: 'kings_indian', name: 'Староиндийская защита', level: 'Продвинутый',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
-            { san: 'g6', from: 'g7', to: 'g6', comment: 'Фианкетто.' },
-            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
-            { san: 'Bg7', from: 'f8', to: 'g7', comment: 'Слон g7. Староиндийская.' }
-        ],
-        quiz: { question: 'Куда идет слон?', options: ['g7', 'g6', 'e7'], correct: 0 }
-    },
-    grunfeld: {
-        id: 'grunfeld', name: 'Защита Грюнфельда', level: 'Продвинутый',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'Nf6', from: 'g8', to: 'f6', comment: 'Конь.' },
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'c4.' },
-            { san: 'g6', from: 'g7', to: 'g6', comment: 'g6.' },
-            { san: 'Nc3', from: 'b1', to: 'c3', comment: 'Конь.' },
-            { san: 'd5', from: 'd7', to: 'd5', comment: 'Удар в центр! Грюнфельд.' }
-        ],
-        quiz: { question: 'Какой ход черных?', options: ['d5', 'Bg7', 'e6'], correct: 0 }
-    },
-    dutch: {
-        id: 'dutch', name: 'Голландская защита', level: 'Продвинутый',
-        moves: [
-            { san: 'd4', from: 'd2', to: 'd4', comment: 'd4.' },
-            { san: 'f5', from: 'f7', to: 'f5', comment: 'Голландская! Агрессия.' }
-        ],
-        quiz: { question: 'Ответ черных?', options: ['f5', 'd5', 'Nf6'], correct: 0 }
-    },
-
-    // === ФЛАНГОВЫЕ ДЕБЮТЫ ===
-    english: {
-        id: 'english', name: 'Английское начало', level: 'Средний',
-        moves: [
-            { san: 'c4', from: 'c2', to: 'c4', comment: 'Английское начало.' }
-        ],
-        quiz: { question: 'Первый ход?', options: ['c4', 'Nf3', 'g3'], correct: 0 }
-    },
-    ret: {
-        id: 'ret', name: 'Дебют Рети', level: 'Продвинутый',
-        moves: [
-            { san: 'Nf3', from: 'g1', to: 'f3', comment: 'Гипермодернизм. Дебют Рети.' }
-        ],
-        quiz: { question: 'Первый ход?', options: ['Nf3', 'c4', 'g3'], correct: 0 }
-    },
-    birds: {
-        id: 'birds', name: 'Дебют Берда', level: 'Продвинутый',
-        moves: [
-            { san: 'f4', from: 'f2', to: 'f4', comment: 'Дебют Берда. Контроль e5.' }
-        ],
-        quiz: { question: 'Первый ход?', options: ['f4', 'b3', 'g4'], correct: 0 }
-    }
-};
-// --- STATE MANAGEMENT ---
-const state = {
-    board: null,
-    game: new Chess(),
-    currentOpening: null,
-    stepIndex: 0,
-    phase: 'idle', // idle, theory, practice, quiz
-    tg: window.Telegram.WebApp,
-    lastTutorText: ''
-};
-
-// --- INITIALIZATION ---
-$(document).ready(() => {
-    initTelegram();
-    initBoard();
-    initMenu();
-    tutorSay("Привет! Я твой тренер. Выбери дебют в меню.", "neutral");
-});
-
-function initTelegram() {
-    state.tg.expand();
-    state.tg.ready();
-    if (state.tg.HapticFeedback) {
-        state.tg.HapticFeedback.impactOccurred('light');
-    }
-}
-
-function initBoard() {
-    state.board = Chessboard('myBoard', {
-        draggable: true,
-        position: 'start',
-        pieceTheme: CONFIG.pieceTheme,
-        onDragStart: onDragStart,
-        onDrop: onDrop,
-        onSnapEnd: onSnapEnd,
-        moveSpeed: CONFIG.moveSpeed,
-        snapSpeed: CONFIG.snapSpeed
+// ===== ПОСТРОЕНИЕ ДЕРЕВА =====
+function buildTree(op){
+  const root={san:null,kids:[],txt:'',par:null};
+  op.lines.forEach(l=>{
+    let n=root;
+    l.m.forEach(s=>{
+      let k=n.kids.find(x=>x.san===s);
+      if(!k){k={san:s,kids:[],par:n,txt:'',lines:[]};n.kids.push(k);}
+      if(!k.lines)k.lines=[];
+      if(!k.lines.includes(l))k.lines.push(l);
+      n=k;
     });
+    n.end=l;
+  });
+  return root;
 }
 
-function initMenu() {
-    const list = document.getElementById('openings-list');
-    for (const [key, data] of Object.entries(OPENINGS)) {
-        const item = document.createElement('div');
-        item.className = 'opening-item';
-        item.onclick = () => selectOpening(key);
-        item.innerHTML = `
-            <div>
-                <div class="opening-name">${data.name}</div>
-                <div class="opening-level">${data.level}</div>
-            </div>
-            <div style="color: var(--accent)">→</div>
-        `;
-        list.appendChild(item);
-    }
+// ===== СОСТОЯНИЕ =====
+const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand();}
+const hap=t=>{try{tg.HapticFeedback.impactOccurred(t||'light')}catch(e){}};
+const S={quiz:null,free:false,op:null,root:null,node:null,game:new Chess(),mode:'study',sel:null,arrow:null,last:null,flip:false,lock:false,timers:[]};
+const $=id=>document.getElementById(id);
+const FILES='abcdefgh';
+
+// ===== БЕЗОПАСНЫЕ ТАЙМЕРЫ (отменяются при смене режима/дебюта) =====
+function later(fn,ms){const id=setTimeout(()=>{S.timers=S.timers.filter(x=>x!==id);fn()},ms);S.timers.push(id);return id;}
+function clearTimers(){S.timers.forEach(clearTimeout);S.timers=[];S.lock=false;}
+
+// ===== ДОСКА (SVG) =====
+function sqXY(sq){let f=FILES.indexOf(sq[0]),r=+sq[1]-1;if(S.flip){f=7-f;r=7-r;}return[f*100,(7-r)*100];}
+function draw(){
+  let h='',g=S.game,b=g.board();
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const col=(r+f)%2?'var(--dark)':'var(--light)';
+    h+=`<rect x="${f*100}" y="${r*100}" width="100" height="100" fill="${col}"/>`;
+  }
+  if(S.last)S.last.forEach(s=>{const[x,y]=sqXY(s);h+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#f5d44a" opacity=".45"/>`});
+  if(S.sel){const[x,y]=sqXY(S.sel);h+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#3ddc97" opacity=".5"/>`;
+    g.moves({square:S.sel,verbose:true}).forEach(m=>{const[a,c]=sqXY(m.to);h+=`<circle cx="${a+50}" cy="${c+50}" r="${m.captured?44:16}" fill="${m.captured?'none':'#1a2b20'}" opacity=".45" stroke="${m.captured?'#1a2b20':'none'}" stroke-width="8"/>`});}
+  // подписи координат
+  for(let i=0;i<8;i++){
+    const f=S.flip?7-i:i, r=S.flip?i:7-i;
+    h+=`<text x="${i*100+6}" y="794" font-size="20" font-weight="700" fill="${i%2?'var(--light)':'var(--dark)'}" opacity=".8">${FILES[f]}</text>`;
+    h+=`<text x="790" y="${i*100+22}" text-anchor="end" font-size="20" font-weight="700" fill="${i%2?'var(--dark)':'var(--light)'}" opacity=".8">${r+1}</text>`;
+  }
+  // фигуры
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const p=b[r][f];if(!p)continue;
+    const sq=FILES[f]+(8-r),[x,y]=sqXY(sq);
+    const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}[p.type]+'\uFE0E',w=p.color==='w';
+    h+=`<text x="${x+50}" y="${y+76}" text-anchor="middle" font-size="84" font-family="'Apple Symbols','Segoe UI Symbol','DejaVu Sans','Noto Sans Symbols2',serif" fill="${w?'#fffdf7':'#17171c'}" stroke="${w?'#1c1c22':'#f1e9d8'}" stroke-width="${w?3.5:2}" paint-order="stroke" stroke-linejoin="round" style="filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))">${G}</text>`;
+  }
+  // стрелка-подсказка
+  if(S.arrow){
+    const[x1,y1]=sqXY(S.arrow[0]),[x2,y2]=sqXY(S.arrow[1]);
+    const ax=x1+50,ay=y1+50,bx=x2+50,by=y2+50,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+    const hl=30,hw=19,tx=bx-ux*hl,ty=by-uy*hl,sx=ax+ux*22,sy=ay+uy*22;
+    h+=`<g opacity=".82" fill="#f5b94a" stroke="#f5b94a" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" stroke-width="9"/>
+      <polygon points="${bx-ux*6},${by-uy*6} ${tx-uy*hw},${ty+ux*hw} ${tx+uy*hw},${ty-ux*hw}" stroke-width="3"/>
+      <circle cx="${ax}" cy="${ay}" r="9" stroke="none"/></g>`;
+  }
+  $('board').innerHTML=h;
 }
 
-// --- TUTOR SYSTEM ---
-function tutorSay(text, mood = 'neutral') {
-    const bubble = document.getElementById('speech-bubble');
-    const dog = document.getElementById('dog-avatar');
-    
-    state.lastTutorText = text;
-    bubble.innerText = text;
-    bubble.classList.add('visible');
-    
-    dog.className = '';
-    if (mood === 'happy') {
-        dog.classList.add('happy');
-        haptic('success');
-    } else if (mood === 'sad') {
-        dog.classList.add('sad');
-        haptic('error');
-    } else if (mood === 'think') {
-        dog.classList.add('think');
-        haptic('light');
-    } else {
-        haptic('light');
-    }
+// ===== ЛОГИКА =====
+function say(t,cls){const e=$('say');e.className='bubble '+(cls||'');e.innerHTML=t;}
+function path(n){const a=[];while(n&&n.san){a.unshift(n.san);n=n.par;}return a;}
+function setPos(n){
+  S.node=n;S.game=new Chess();S.last=null;S.arrow=null;S.sel=null;
+  path(n).forEach(s=>{const m=S.game.move(s);if(m)S.last=[m.from,m.to];});
+  refresh();
+}
+function nodeText(n){
+  if(!n.san)return 'Начальная позиция. Нажми ▶ или выбери ход из развилки.';
+  const e=n.end;
+  if(e)return (e.trap?'🪤 <b>'+e.n+'</b><br>':'<b>'+e.n+'</b><br>')+e.c;
+  const l=n.lines[0];return '<b>'+l.n+'</b> — вариантов дальше: '+n.kids.length;
+}
+function refresh(){
+  const n=S.node,p=path(n);
+  let mv='';p.forEach((s,i)=>{if(i%2===0)mv+=`<i>${i/2+1}.</i>`;mv+=`<em class="${i===p.length-1?'cur':''}">${s}</em>`});
+  $('moves').innerHTML=mv||'—';
+  const kidsEl=$('forks');kidsEl.innerHTML='';
+  const showForks=S.mode==='study'&&n.kids.length>0&&!S.quiz&&!S.free;
+  $('forkBox').style.display=showForks?'block':'none';
+  if(showForks)n.kids.forEach(k=>{
+    const l=k.lines[0],isT=k.lines.every(x=>x.trap);
+    const b=document.createElement('button');b.className='chip'+(isT?' t':'');
+    b.innerHTML=`<b>${k.san}</b><span>${isT?'🪤 ':''}${l.n}</span>`;
+    b.onclick=()=>{hap();setPos(k);say(nodeText(k),isT?'trap':'');};
+    kidsEl.appendChild(b);
+  });
+  draw();
 }
 
-function repeatTutor() {
-    if (state.lastTutorText) tutorSay(state.lastTutorText, 'neutral');
+function playLine(l){
+  clearTimers();setMode('study');S.lock=true;setPos(S.root);let i=0;
+  const step=()=>{
+    let n=S.node.kids.find(k=>k.san===l.m[i]);if(!n){S.lock=false;return;}
+    setPos(n);i++;
+    if(i<l.m.length)later(step,650);
+    else{S.lock=false;say(nodeText(n),'trap');hap('medium');}
+  };step();
 }
 
-function haptic(type) {
-    if (state.tg.HapticFeedback) {
-        if (type === 'success') state.tg.HapticFeedback.notificationOccurred('success');
-        else if (type === 'error') state.tg.HapticFeedback.notificationOccurred('error');
-        else state.tg.HapticFeedback.impactOccurred(type);
-    }
+function back(){if(S.lock||S.quiz||S.free||!S.node.par)return;setPos(S.node.par);say(nodeText(S.node));}
+function fwd(){
+  if(S.lock||S.quiz||S.free||!S.node.kids.length)return;
+  const k=S.node.kids[0];setPos(k);say(nodeText(k),k.lines.every(x=>x.trap)?'trap':'');
 }
 
-// --- ARROWS SYSTEM ---
-function drawArrow(from, to) {
-    const svg = document.getElementById('arrows-layer');
-    svg.innerHTML = '';
-    
-    const boardEl = document.getElementById('myBoard');
-    const squareSize = boardEl.clientWidth / 8;
-    
-    const files = { a:0, b:1, c:2, d:3, e:4, f:5, g:6, h:7 };
-    const ranks = { 8:0, 7:1, 6:2, 5:3, 4:4, 3:5, 2:6, 1:7 };
-    
-    const x1 = files[from[0]] * squareSize + squareSize/2;
-    const y1 = ranks[from[1]] * squareSize + squareSize/2;
-    const x2 = files[to[0]] * squareSize + squareSize/2;
-    const y2 = ranks[to[1]] * squareSize + squareSize/2;
-    
-    const defs = `<defs>
-        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" fill="${CONFIG.arrowColor}" />
-        </marker>
-    </defs>`;
-    
-    const line = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" 
-        stroke="${CONFIG.arrowColor}" stroke-width="${CONFIG.arrowWidth}" 
-        marker-end="url(#arrowhead)" stroke-linecap="round" opacity="0.9" />`;
-        
-    svg.innerHTML = defs + line;
+// ===== МЕНЮ =====
+function openMenu(){$('menu').classList.add('show');renderMenu();}
+function closeMenu(){$('menu').classList.remove('show');}
+
+// ===== ДОСТУП И ПОДПИСКА =====
+const BOT_USERNAME='chess12_34coachbot';           // <-- username бота без @
+const FREE_ID='italian';
+const SUB=new URLSearchParams(location.search).get('sub')==='1';   // бот передаёт ?sub=1 при активной подписке
+let freeUsed=false;
+const store={
+  get(k,cb){try{tg.CloudStorage.getItem(k,(e,v)=>cb(e?null:v))}catch(e){try{cb(localStorage.getItem(k))}catch(_){cb(null)}}},
+  set(k,v){try{tg.CloudStorage.setItem(k,v)}catch(e){try{localStorage.setItem(k,v)}catch(_){}}}
+};
+const canOpen=o=>SUB||(o.id===FREE_ID&&!freeUsed);
+function goBuy(){const u='https://t.me/'+BOT_USERNAME+'?start=sub';try{tg.openTelegramLink(u);tg.close()}catch(e){location.href=u}}
+function showPay(){$('pay').classList.add('show');hap('medium')}
+
+function renderMenu(){
+  let h='';
+  if(SUB)h+=`<div class="hero sub"><b>💎 Подписка активна</b><span>Все дебюты, ловушки и практика открыты</span></div>`;
+  else if(!freeUsed){const o=OPENINGS.find(x=>x.id===FREE_ID);h+=`<button class="hero" onclick="openOp(OPENINGS[${OPENINGS.indexOf(o)}])"><b>🎁 Первый урок — бесплатно</b><span>${o.name}: урок, тест и практика</span></button>`;}
+  if(!SUB)h+=`<button class="hero sub" onclick="goBuy()"><b>💎 Подписка — 20 ⭐ / 2 месяца</b><span>Все ${OPENINGS.length} дебютов, ловушки, практика с ботом</span></button>`;
+  $('hero').innerHTML=h;
+  let l='',g='';
+  OPENINGS.forEach((o,i)=>{
+    if(o.grp!==g){g=o.grp;l+=`<div class="grp">${g}</div>`;}
+    const tr=o.lines.filter(x=>x.trap).length,lock=!canOpen(o);
+    l+=`<button class="op ${lock?'lock':''}" onclick="openOp(OPENINGS[${i}])"><span class="ic">${lock?'🔒':o.ic}</span><div><b>${o.name}</b><small>${o.lines.length-tr} вариантов${tr?' · 🪤 '+tr:''}</small></div><em>${o.lvl}</em></button>`;
+  });
+  $('list').innerHTML=l;
+}
+function openOp(o){
+  if(!canOpen(o))return showPay();
+  clearTimers();
+  S.op=o;S.root=buildTree(o);S.flip=o.side==='b';
+  $('title').firstChild.textContent=o.name;$('sub').textContent=o.grp+' · '+o.lvl+' · ты играешь '+(o.side==='w'?'белыми':'чёрными');
+  const tl=$('traps');tl.innerHTML='';const traps=o.lines.filter(l=>l.trap);
+  $('trapBox').style.display=traps.length?'block':'none';
+  traps.forEach(t=>{const b=document.createElement('button');b.className='trap';b.innerHTML=`<b>🪤 ${t.n}</b><span>${t.c}</span>`;b.onclick=()=>playLine(t);tl.appendChild(b);});
+  closeMenu();setMode('lesson');
 }
 
-function clearArrows() {
-    document.getElementById('arrows-layer').innerHTML = '';
+// ===== РЕЖИМЫ =====
+const INFO={study:'Разбор: ходи сам или выбирай ветку в развилке — я объясню каждый вариант.',
+ lesson:'Урок: делай ходы сам. Золотая стрелка показывает, куда идти. За соперника я отвечу автоматически.',
+ practice:'Практика: стрелок нет — вспоминай теорию сам. Соперник выбирает случайную ветку, а после теории играет против тебя по-настоящему!'};
+function setMode(m){
+  clearTimers();
+  S.mode=m;S.free=false;S.quiz=null;S.sel=null;$('quizBox').style.display='none';
+  ['Study','Lesson','Practice'].forEach(x=>$('m'+x).classList.toggle('on',x.toLowerCase()===m));
+  if(!S.op){S.root=S.root||buildTree(OPENINGS[0]);S.node=S.root;draw();return say('Сначала выбери дебют в меню ☰');}
+  setPos(S.root);say(INFO[m]);
+  if(m!=='study')later(()=>{botBook();arrowForMe()},500);
+}
+function reset(){if(S.op)setMode(S.mode);}
+const myTurn=()=>S.game.turn()===S.op.side;
+function arrowForMe(){
+  if(S.mode!=='lesson'||S.free||S.quiz||!S.op||!myTurn()||!S.node.kids.length)return;
+  const g=new Chess();path(S.node).forEach(x=>g.move(x));const m=g.move(S.node.kids[0].san);S.arrow=[m.from,m.to];draw();
 }
 
-// --- GAME LOGIC ---
-function selectOpening(key) {
-    state.currentOpening = OPENINGS[key];
-    state.stepIndex = 0;
-    state.phase = 'idle';
-    
-    document.getElementById('app-title').innerText = state.currentOpening.name;
-    document.getElementById('btn-start').style.display = 'flex';
-    document.getElementById('btn-hint').style.display = 'none';
-    
-    state.game.reset();
-    state.board.start();
-    clearArrows();
-    
-    toggleMenu();
-    tutorSay(`Выбран: ${state.currentOpening.name}. Нажми "Начать урок"!`, 'happy');
+// ===== ВВОД ХОДОВ: тап или перетаскивание =====
+let pd=null;
+function sqAt(e){const r=$('board').getBoundingClientRect();const f=Math.floor((e.clientX-r.left)/r.width*8),k=Math.floor((e.clientY-r.top)/r.height*8);
+  if(f<0||f>7||k<0||k>7)return null;return S.flip?FILES[7-f]+(k+1):FILES[f]+(8-k);}
+$('board').addEventListener('pointerdown',e=>{pd=sqAt(e);if(pd)tap(pd)});
+$('board').addEventListener('pointerup',e=>{const q=sqAt(e);if(pd&&q&&q!==pd&&S.sel===pd)tap(q);pd=null});
+function tap(sq){
+  if(!S.op||S.lock||S.quiz)return;
+  const g=S.game,pc=g.get(sq);
+  if(S.sel){const mv=g.moves({square:S.sel,verbose:true}).find(m=>m.to===sq);if(mv){S.sel=null;return userMove(mv.san);}}
+  const mine=S.mode==='study'||myTurn();
+  if(pc&&pc.color===g.turn()&&mine){S.sel=sq;hap();}else{S.sel=null;if(!mine)say('Сейчас ходит соперник — секунду ⏳');}
+  draw();
+}
+function wrong(msg){
+  const b=$('boardBox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
+  try{tg.HapticFeedback.notificationOccurred('error')}catch(e){}
+  S.sel=null;say(msg,'bad');
+  if(S.mode==='lesson'){arrowForMe()}else draw();
+}
+function userMove(san){
+  if(S.free){
+    const m=S.game.move(san);if(!m)return;S.last=[m.from,m.to];S.arrow=null;S.sel=null;draw();hap('medium');
+    if(!over())later(engineMove,450);return;
+  }
+  const kid=S.node.kids.find(k=>k.san===san),main=S.node.kids[0];
+  if(!kid&&S.mode==='practice'&&S.node.kids.length===0)return bookEnd(S.node);
+  const ok=S.mode==='lesson'?kid&&kid===main:!!kid;
+  if(!ok){
+    if(!main)return;
+    const ex=S.mode==='lesson'?main.san:S.node.kids.map(k=>k.san).join(', ');
+    return wrong(S.mode==='study'?`В теории так не играют. Здесь: <b>${ex}</b>`:S.mode==='lesson'?`Почти! По теории нужен <b>${ex}</b> — иди по стрелке 👆`:`Не по теории 🤔 Нажми 💡 или вспомни: <b>${ex}</b>`);
+  }
+  setPos(kid);hap('medium');
+  if(S.mode==='study'){say(nodeText(kid),kid.lines.every(x=>x.trap)?'trap':'');return;}
+  say('✅ Верно! '+nodeText(kid),'good');
+  if(!kid.kids.length)return later(()=>bookEnd(kid),900);
+  later(()=>{botBook();arrowForMe()},700);
+}
+function botBook(){
+  if(S.mode==='study'||S.free||S.quiz||!S.op||myTurn()||!S.node.kids.length)return;
+  const ks=S.node.kids,k=S.mode==='lesson'?ks[0]:ks[Math.floor(Math.random()*ks.length)];
+  setPos(k);
+  if(!k.kids.length)return later(()=>bookEnd(k),700);
+  say('Соперник сыграл <b>'+k.san+'</b>. Твой ход!');
+}
+function bookEnd(n){
+  if(S.mode==='lesson'){say('🎓 <b>Теория пройдена!</b> '+(n.end?n.end.c:'')+'<br>Теперь короткий тест.','good');later(startQuiz,1800);}
+  else{S.free=true;S.arrow=null;say('📚 Теория закончилась — дальше свободная игра! Ты '+(S.op.side==='w'?'белыми':'чёрными')+'. Играй, я отвечу.','good');
+    if(!myTurn())later(engineMove,900);}
+}
+function hint(){
+  if(!S.op)return say('Сначала выбери дебют в меню ☰');
+  if(S.free)return say('В свободной игре подсказок нет — думай сам 🧠');
+  if(S.quiz)return say('Сначала ответь на вопрос 😉');
+  if(!S.node.kids.length)return say('Линия закончена 🎉');
+  if(S.mode!=='study'&&!myTurn())return say('Сейчас ход соперника ⏳');
+  const g=new Chess();path(S.node).forEach(x=>g.move(x));const m=g.move(S.node.kids[0].san);S.arrow=[m.from,m.to];draw();say('Смотри на стрелку 👆');
 }
 
-function startLesson() {
-    if (!state.currentOpening) return;
-    
-    state.phase = 'theory';
-    state.stepIndex = 0;
-    
-    document.getElementById('btn-start').style.display = 'none';
-    document.getElementById('btn-hint').style.display = 'flex';
-    
-    tutorSay("Поехали! Смотри на подсказку.", 'happy');
-    setTimeout(getHint, 500);
+// ===== БОТ-СОПЕРНИК (после теории) =====
+const VAL={p:1,n:3,b:3.2,r:5,q:9,k:0};
+const ev=g=>{let s=0;g.board().forEach(r=>r.forEach(p=>{if(p)s+=(p.color==='w'?1:-1)*VAL[p.type]}));return s};
+function over(){
+  const g=S.game;if(!g.game_over())return false;
+  say(g.in_checkmate()?(g.turn()===S.op.side?'Мат. Я выиграл — попробуй ещё! 💪':'🏆 Мат! Ты победил!'):'Ничья 🤝','good');return true;
+}
+function engineMove(){
+  const g=S.game;if(over())return;const side=g.turn()==='w'?1:-1;let best=null,bs=-1e9;
+  g.moves().sort(()=>Math.random()-.5).forEach(m=>{
+    g.move(m);let sc;
+    if(g.in_checkmate())sc=1e6;else{const rs=g.moves();let w=1e9;
+      rs.forEach(r=>{g.move(r);let v=side*ev(g);if(g.in_checkmate())v=-1e6;g.undo();if(v<w)w=v});sc=rs.length?w:0;}
+    g.undo();if(sc>bs){bs=sc;best=m}
+  });
+  if(!best)return;
+  const mv=g.move(best);S.last=[mv.from,mv.to];S.arrow=null;draw();hap();
+  if(!over())say('Я сыграл <b>'+best+'</b>. Твой ход!');
 }
 
-function getHint() {
-    if (state.phase !== 'theory' || !state.currentOpening) return;
-    
-    const move = state.currentOpening.moves[state.stepIndex];
-    if (move) {
-        drawArrow(move.from, move.to);
-        tutorSay(move.comment, 'think');
-    }
+// ===== ТЕСТ ПОСЛЕ УРОКА =====
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+function startQuiz(){
+  const main=S.op.lines[0].m,qs=[];
+  const mine=[];main.forEach((m,i)=>{if((i%2===0?'w':'b')===S.op.side)mine.push(i)});
+  shuf(mine).slice(0,3).forEach(i=>{
+    const g=new Chess();main.slice(0,i).forEach(x=>g.move(x));
+    const wr=shuf(g.moves().filter(x=>x!==main[i])).slice(0,2);
+    qs.push({i,q:'Какой ход по теории в этой позиции?',o:shuf([main[i],...wr]),a:main[i]});
+  });
+  const names=shuf(OPENINGS.filter(o=>o!==S.op)).slice(0,2).map(o=>o.name);
+  qs.push({i:main.length,q:'Как называется этот дебют?',o:shuf([S.op.name,...names]),a:S.op.name});
+  const tr=S.op.lines.find(l=>l.trap);
+  if(tr)qs.push({i:main.length,q:'Какое из этих названий — ловушка из этого дебюта?',o:shuf([tr.n,'Гамбит Эванса-2','Шах Фишера']),a:tr.n});
+  S.quiz={qs,n:0,score:0};showQ();
+}
+function nodeAt(i){let n=S.root;for(let k=0;k<i&&n.kids.length;k++)n=n.kids[0];return n}
+function showQ(){
+  const Q=S.quiz,q=Q.qs[Q.n];
+  S.quiz=null;setPos(nodeAt(q.i));S.quiz=Q;S.arrow=null;draw();
+  $('quizBox').style.display='block';$('forkBox').style.display='none';
+  $('qbar').style.width=(Q.n/Q.qs.length*100)+'%';
+  say(`<b>Вопрос ${Q.n+1} из ${Q.qs.length}</b><br>${q.q}`);
+  const el=$('qopts');el.innerHTML='';
+  q.o.forEach(t=>{const b=document.createElement('button');b.className='chip';b.innerHTML='<b>'+t+'</b>';
+    b.onclick=()=>{
+      [...el.children].forEach(c=>c.disabled=true);
+      const right=t===q.a;if(right)Q.score++;b.classList.add(right?'ok':'no');
+      if(!right)[...el.children].find(c=>c.innerText===q.a).classList.add('ok');
+      hap(right?'medium':'light');say(right?'✅ Верно!':'❌ Правильный ответ: <b>'+q.a+'</b>',right?'good':'bad');
+      later(()=>{Q.n++;Q.n<Q.qs.length?showQ():endQuiz()},1300);};
+    el.appendChild(b);});
+}
+function endQuiz(){
+  const Q=S.quiz;S.quiz=null;$('qbar').style.width='100%';
+  const pass=Q.score>=Math.ceil(Q.qs.length*0.6),el=$('qopts');
+  say(`${pass?'🏆':'📘'} <b>Результат: ${Q.score} из ${Q.qs.length}</b><br>${pass?'Урок пройден! Молодец!':'Неплохо, но стоит повторить урок.'}`,pass?'good':'bad');
+  el.innerHTML='';const add=(t,f)=>{const b=document.createElement('button');b.className='chip';b.innerHTML='<b>'+t+'</b>';b.onclick=f;el.appendChild(b)};
+  add('🎯 Практика',()=>setMode('practice'));add('🎓 Повторить',()=>setMode('lesson'));
+  if(pass&&S.op.id===FREE_ID&&!SUB&&!freeUsed){freeUsed=true;store.set('free_used','1');renderMenu();
+    later(()=>say('🎁 Бесплатный урок пройден! Практику можно доиграть сейчас, а остальные дебюты — по подписке 20 ⭐ на 2 месяца.','good'),2500);
+    add('💎 Подписка',goBuy);}
+  else add('📚 Меню',openMenu);
 }
 
-function resetPosition() {
-    if (state.currentOpening && state.phase !== 'idle') {
-        state.game.reset();
-        state.board.start();
-        state.stepIndex = 0;
-        state.phase = 'theory';
-        clearArrows();
-        tutorSay("Доска сброшена. Начнем заново.", 'neutral');
-        setTimeout(getHint, 500);
-    } else {
-        state.game.reset();
-        state.board.start();
-        clearArrows();
-        tutorSay("Доска сброшена.", 'neutral');
-    }
-}
-
-function onDragStart(source, piece, position, orientation) {
-    if (state.phase === 'idle') {
-        tutorSay("Сначала выбери дебют и нажми Старт!", 'sad');
-        return false;
-    }
-    if (state.game.game_over()) return false;
-    if (piece.search(/^b/) !== -1) return false;
-}
-
-function onDrop(source, target) {
-    clearArrows();
-    
-    const move = state.game.move({
-        from: source,
-        to: target,
-        promotion: 'q'
-    });
-    
-    if (move === null) return 'snapback';
-    
-    if (state.phase === 'theory') {
-        handleTheoryMove(move);
-    } else if (state.phase === 'practice') {
-        handlePracticeMove(move);
-    }
-}
-
-function handleTheoryMove(move) {
-    const expected = state.currentOpening.moves[state.stepIndex];
-    
-    if (move.san === expected.san) {
-        tutorSay("Верно! " + expected.comment, 'happy');
-        state.stepIndex++;
-        
-        if (state.stepIndex >= state.currentOpening.moves.length) {
-            finishTheory();
-        } else {
-            if (state.game.turn() === 'b') {
-                setTimeout(makeTheoryBlackMove, 600);
-            } else {
-                setTimeout(getHint, 800);
-            }
-        }
-    } else {
-        tutorSay(`Нет, в этом дебюте ходят ${expected.san}. Попробуй еще раз.`, 'sad');
-        state.game.undo();
-        setTimeout(getHint, 1000);
-        return 'snapback';
-    }
-}
-
-function makeTheoryBlackMove() {
-    const moveData = state.currentOpening.moves[state.stepIndex];
-    state.game.move(moveData.san);
-    state.board.position(state.game.fen());
-    tutorSay(`Черные: ${moveData.san}. ${moveData.comment}`, 'neutral');
-    state.stepIndex++;
-    
-    if (state.stepIndex >= state.currentOpening.moves.length) {
-        finishTheory();
-    } else {
-        setTimeout(getHint, 800);
-    }
-}
-
-function finishTheory() {
-    state.phase = 'practice';
-    tutorSay("Теория пройдена! Теперь играй против ИИ.", 'happy');
-    setTimeout(startQuiz, 1000);
-}
-
-function handlePracticeMove(move) {
-    tutorSay("Ход принят. Думаю...", 'think');
-    setTimeout(makeAiMove, 500);
-}
-
-function makeAiMove() {
-    const moves = state.game.moves();
-    if (moves.length === 0) return;
-    
-    const randomMove = moves[Math.floor(Math.random() * moves.length)];
-    state.game.move(randomMove);
-    state.board.position(state.game.fen());
-    tutorSay(`ИИ ответил: ${randomMove}. Твой ход!`, 'neutral');
-}
-
-// --- QUIZ SYSTEM ---
-function startQuiz() {
-    if (!state.currentOpening.quiz) return;
-    
-    const overlay = document.getElementById('quiz-overlay');
-    const qEl = document.getElementById('quiz-q');
-    const optsEl = document.getElementById('quiz-options');
-    
-    qEl.innerText = state.currentOpening.quiz.question;
-    optsEl.innerHTML = '';
-    
-    state.currentOpening.quiz.options.forEach((opt, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'quiz-option';
-        btn.innerText = opt;
-        btn.onclick = () => checkAnswer(idx, btn);
-        optsEl.appendChild(btn);
-    });
-    
-    overlay.style.display = 'flex';
-}
-
-function checkAnswer(selectedIdx, btnEl) {
-    const correctIdx = state.currentOpening.quiz.correct;
-    const options = document.querySelectorAll('.quiz-option');
-    
-    options.forEach(opt => opt.disabled = true);
-    
-    if (selectedIdx === correctIdx) {
-        btnEl.classList.add('correct');
-        tutorSay("Правильно! Ты молодец!", 'happy');
-        setTimeout(() => {
-            document.getElementById('quiz-overlay').style.display = 'none';
-        }, 1500);
-    } else {
-        btnEl.classList.add('wrong');
-        options[correctIdx].classList.add('correct');
-        tutorSay("Ошибка... Запомни правильный ответ.", 'sad');
-        setTimeout(() => {
-            document.getElementById('quiz-overlay').style.display = 'none';
-        }, 2500);
-    }
-}
-
-// --- UI HELPERS ---
-function toggleMenu() {
-    const menu = document.getElementById('menu-overlay');
-    menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
-}
-
-function onSnapEnd() {
-    state.board.position(state.game.fen());
-}
+// ===== СТАРТ =====
+store.get('free_used',v=>{freeUsed=v==='1';renderMenu();});
+S.root=buildTree(OPENINGS[0]);S.node=S.root;
+$('trapBox').style.display='none';$('forkBox').style.display='none';
+renderMenu();draw();
 </script>
-
 </body>
 </html>
